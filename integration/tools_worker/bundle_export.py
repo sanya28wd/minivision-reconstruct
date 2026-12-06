@@ -7,10 +7,12 @@ from pathlib import PureWindowsPath, PurePosixPath
 import shutil
 import subprocess
 from tempfile import TemporaryDirectory
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from minivision_reconstruct.evidence.integrity import sha256_file
 from minivision_reconstruct.incident import review
+from minivision_reconstruct.ocr.pipeline import load_ocr_run
+from minivision_reconstruct.reconstruction.models import require_identifier
 
 
 def producer_revision():
@@ -45,6 +47,8 @@ def selected_artifacts(case, run, incident, reviewed, rec, body, video_hash):
 
     index = {}
     for path in sorted(case.rglob("*")):
+        if any(part.startswith(".") for part in path.relative_to(case).parts):
+            continue
         if path.suffix in {".json", ".jsonl"} and not {
             "annotations",
             "exports",
@@ -71,6 +75,12 @@ def selected_artifacts(case, run, incident, reviewed, rec, body, video_hash):
         case.parent / rec[name]
         for name in ("source_tracks_path", "source_calibration_path")
     )
+    ocr_run = body.get("ocr_run")
+    if ocr_run is not None:
+        require_identifier(ocr_run, "OCR run")
+        ocr_directory = case / "analysis/ocr" / ocr_run
+        load_ocr_run(ocr_directory, video_hash)
+        pending.append(ocr_directory / "manifest.json")
     for category, field in (
         ("scenes", "scene_revision"),
         ("markers", "marker_revision"),
@@ -179,7 +189,18 @@ def export_bundle(exports_root, case, run, incident, evidence, body):
         "frame_origin": 0,
     }
     producer = producer_revision()
-    destination = exports_root / ("native-" + uuid4().hex)
+    export_id = UUID(body["export_id"]) if "export_id" in body else uuid4()
+    destination = exports_root / ("native-" + export_id.hex)
+    if destination.exists():
+        envelope = json.loads(safe_file(destination, "bundle.json").read_bytes())
+        expected_paths = selected_artifacts(case, run, incident, reviewed, rec, body, evidence.preserved_sha256)
+        expected_artifacts = {relative(path):sha256_file(path) for path in expected_paths}
+        if envelope["sources"] != [selected] or envelope["artifacts"] != expected_artifacts or any(envelope[key] != template[key] for key in ("contract_version", "producer", "case_id", "config_identifiers", "model_identifiers")):
+            raise ValueError("The existing export does not match this operation's selected inputs")
+        for name, digest in expected_artifacts.items():
+            if sha256_file(safe_file(destination, name)) != digest:
+                raise ValueError("The completed export artifact changed")
+        return {"bundle":destination.name,"revision":revision}
     with TemporaryDirectory(prefix=".native-export-", dir=exports_root) as temporary:
         staged = Path(temporary)
         artifacts = {}

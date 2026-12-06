@@ -3,6 +3,8 @@
 from dataclasses import asdict, is_dataclass
 from datetime import UTC, datetime
 import json
+import re
+import os
 from pathlib import PurePosixPath
 import socket
 from uuid import uuid4
@@ -22,6 +24,7 @@ from minivision_reconstruct.reconstruction.media import (
     ASSET_DIRECTORY,
     ReplayMediaConnector,
 )
+from minivision_reconstruct.reconstruction.incidents import replay_incidents
 from minivision_reconstruct.reconstruction.models import MarkerDocument, SceneDocument
 from minivision_reconstruct.reconstruction.storage import (
     revision_ids,
@@ -40,6 +43,7 @@ from integration.tools_worker.evidence import (
     source_frame,
 )
 from integration.tools_worker.writes import IdempotentWrites, WriteConflict
+from integration.tools_worker.durable_replay import PROTOCOL, execute_durable
 
 
 def jsonable(value):
@@ -69,6 +73,49 @@ def manifest_paths(run):
     for item in value.get("artifacts", ()):
         safe_file(run, item["filename"])
     return value
+
+
+CRASH_RUN = re.compile(r"crash-window-[a-f0-9]{32}")
+CRASH_STATES = ("kept", "relinked", "estimated", "uncertain")
+
+
+def crash_identity(case, case_id, run_id):
+    """Identity states across the impact for the replay overlay (P03-06b/c), from one crash-window run.
+
+    Track IDs here are crash-window IDs, stable only within that run; they are not the replay's track IDs.
+    Only identities present on both sides of, or ending at, the impact are drawn; 'outside' ones are left out.
+    Estimates are returned separately and are never observations."""
+    from integration.tools_worker.app import confined_child
+
+    if CRASH_RUN.fullmatch(run_id) is None:
+        raise ValueError("Invalid crash-window run")
+    run = confined_child(case / "analysis/tracks", run_id)
+    manifest = json.loads(confined_file(run, "run_manifest.json").read_bytes())
+    if manifest.get("kind") != "crash_window" or manifest.get("case_id") != case_id or manifest.get("run_id") != run_id:
+        raise ValueError("Not a crash-window run of this case")
+    tracks, identity = confined_file(run, "tracks.jsonl"), confined_file(run, "identity.json")
+    if sha256_file(tracks) != manifest["tracks_sha256"] or sha256_file(identity) != manifest["identity_sha256"]:
+        raise ValueError("Crash-window files do not match their manifest")
+    ident = json.loads(identity.read_bytes())
+    owner, states = {}, {}
+    for key, value in ident["tracks"].items():
+        if value["state"] not in CRASH_STATES:
+            continue
+        states[int(key)] = value["state"]
+        for tracker_id in value["tracker_ids"]:
+            owner[int(tracker_id)] = int(key)
+    boxes = []
+    for line in tracks.read_text(encoding="utf-8").splitlines():
+        r = json.loads(line)
+        who = owner.get(r["track_id"])
+        if who is None or r.get("bbox_x1") is None or r.get("state") not in ("observed", "recovered", "interpolated"):
+            continue
+        boxes.append([r["frame_number"], who, r["bbox_x1"], r["bbox_y1"], r["bbox_x2"], r["bbox_y2"], r["state"] == "interpolated"])
+    estimates = [[e["frame"], e["identity"], *e["box"]] for e in ident.get("contact_estimates", ()) if e["identity"] in states]
+    return {"available": True, "run_id": run_id, "crash_frame": ident["crash_frame"], "crash_time_seconds": ident["crash_time_seconds"],
+            "window_seconds": manifest["window_seconds"], "states": {str(k): v for k, v in sorted(states.items())},
+            "boxes": boxes, "estimates": estimates, "scope": manifest.get("identity_scope", ""), "rule": ident.get("rule", ""),
+            "estimates_are_observations": False}
 
 
 def routes(root, select_case, exports_root=None):
@@ -139,8 +186,28 @@ def routes(root, select_case, exports_root=None):
     def read(request):
         values = dict(request.query_params)
         resource = request.path_params.get("resource", "")
-        if resource == "video" or resource.startswith(("assets/", "frame/")):
+        if resource == "video" or resource.startswith(("assets/", "frame/")) or resource in {"ground.png", "ground.json", "incident.json", "crash-identity.json"}:
             evidence, video, run, manifest = media_context(request)
+            if resource == "crash-identity.json":
+                if not values.get("crash_window_run"):
+                    return JSONResponse({"available": False})
+                case = run.parent.parent.parent
+                return JSONResponse(crash_identity(case, request.path_params["case_id"], values["crash_window_run"]))
+            if resource == "incident.json":
+                return Response(replay_incidents(run).model_dump_json(), media_type="application/json")
+            if resource in {"ground.png", "ground.json"}:
+                from integration.tools_worker.ground import ground_assets
+
+                png, meta = ground_assets(
+                    (manifest["source_calibration_sha256"], manifest["source_video_sha256"]),
+                    lambda number: source_frame(evidence, video, number).image,
+                    int(manifest["source_frame_count"]),
+                    confined_file(root, manifest["source_calibration_path"]),
+                    confined_file(root, manifest["source_tracks_path"]),
+                )
+                if resource == "ground.png":
+                    return Response(png, media_type="image/png")
+                return Response(meta, media_type="application/json")
             if resource == "video":
                 proxy = confined_file(run, "replay.mp4")
                 artifact = next((item for item in manifest["artifacts"] if item["filename"] == "replay.mp4"), None)
@@ -168,6 +235,23 @@ def routes(root, select_case, exports_root=None):
                 safe_file(run / "snapshots", resource.removeprefix("snapshot/")),
                 media_type="image/png",
             )
+        if resource.startswith("export/"):
+            match = re.fullmatch(
+                r"export/(export-[a-f0-9]{32})/(birds_eye\.mp4|comparison\.mp4|snapshot\.png|birds_eye_snapshot\.png|manifest\.json|reconstruction_manifest\.json|quality\.json|quality_review\.json|scene\.json|markers\.json|observations\.jsonl|source_frames\.jsonl|replay_frames\.jsonl)",
+                resource,
+            )
+            if match is None:
+                raise ValueError("Unknown reconstruction export resource")
+            folder, filename = match.groups()
+            exported = safe_file(run / "exports", f"{folder}/{filename}")
+            if filename != "manifest.json":
+                export_manifest = json.loads(safe_file(run / "exports", f"{folder}/manifest.json").read_bytes())
+                artifact = next((item for item in export_manifest["artifacts"] if item["filename"] == filename), None)
+                if artifact is None:
+                    raise ValueError("Missing export artifact hash")
+                verification.verify(exported, artifact["sha256"])
+            mime = {".mp4": "video/mp4", ".png": "image/png", ".json": "application/json", ".jsonl": "application/x-ndjson"}
+            return FileResponse(exported, media_type=mime[exported.suffix])
         if resource:
             raise ValueError("Unknown resource")
         data = {
@@ -177,6 +261,14 @@ def routes(root, select_case, exports_root=None):
             "markers": revision_ids(run, "markers"),
             "scene_revision": values.get("scene_revision", "initial"),
             "marker_revision": values.get("marker_revision", "initial"),
+            "snapshots": sorted(
+                path.name for path in (run / "snapshots").glob("frame-*.png")
+                if re.fullmatch(r"frame-[0-9]+-[a-f0-9]{32}\.png", path.name) and path.is_file() and not path.is_symlink()
+            ),
+            "exports": sorted(
+                path.name for path in (run / "exports").glob("export-*")
+                if re.fullmatch(r"export-[a-f0-9]{32}", path.name) and (path / "manifest.json").is_file() and not path.is_symlink()
+            ),
         }
         if values.get("incident_run"):
             incident, movement = incident_run(case, run, values)
@@ -279,6 +371,13 @@ def routes(root, select_case, exports_root=None):
         return JSONResponse(result)
 
     def write(request, body):
+        if body.get("protocol") == PROTOCOL:
+            selected = context(request,body)
+            if body["action"] == "export_attach":
+                incident_run(selected[0],selected[3],body)
+            return execute_durable(root,exports_root,selected,body,os.environ.get("RECONSTRUCTION_FFMPEG","ffmpeg"))
+        if "protocol" in body:
+            raise ValueError("Unsupported replay protocol version")
         scope = (request.path_params["case_id"], request.path_params["run_id"])
         return writes.execute(scope, body, lambda: perform(request, body))
 
@@ -305,7 +404,7 @@ def routes(root, select_case, exports_root=None):
             refused = (
                 isinstance(error, EvidenceError)
                 and isinstance(body, dict)
-                and body.get("action") in {"scene_save", "marker_save", "incident_review"}
+                and body.get("action") in {"scene_save", "marker_save", "report_guidance", "incident_review"}
             )
             return JSONResponse(
                 {
@@ -318,6 +417,8 @@ def routes(root, select_case, exports_root=None):
     async def completed(request):
         try:
             body = await request.json()
+            if body.get("protocol") == PROTOCOL:
+                return await run_in_threadpool(write,request,body)
             result = writes.lookup((request.path_params["case_id"], request.path_params["run_id"]), body)
             if result is None:
                 raise WriteConflict("Completed action unavailable; inspect revision and attachment history")
@@ -330,6 +431,8 @@ def routes(root, select_case, exports_root=None):
                 },
                 status_code=409,
             )
+        except (EvidenceError, OSError, cv2.error):
+            return JSONResponse({"error":"Replay completion is unconfirmed; retry the same durable action."},status_code=503)
 
     return [
         Route("/cases/{case_id}/replay/{run_id}", endpoint, methods=["GET", "POST"]),
