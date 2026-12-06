@@ -1,0 +1,425 @@
+--- a/apps/incidentdesk/src/incident_report/case_job_process.py
++++ b/apps/incidentdesk/src/incident_report/case_job_process.py
+@@ -22,7 +22,7 @@
+ )
+ from incident_report.ai.google_video import GoogleVideoTransport
+ from incident_report.case_evidence import import_case_evidence
+-from incident_report.case_jobs import CaseJob, JobCancelled, JobLeaseLost, JobQueue, JobStatus
++from incident_report.case_jobs import KEEPS_STAGE, CaseJob, JobCancelled, JobLeaseLost, JobQueue, JobStatus
+ from incident_report.case_runner import PipelineError, configured_runner
+ from incident_report.cases import CaseStage, PipelineResult
+ from incident_report.config import ConfigError, Environment, ProcessingSettings, Settings
+@@ -126,13 +126,25 @@
+         "calibrate": "Validating calibration and measurement provenance",
+         "build": "Building projection, movement and incident proposals",
+         "review": "Saving proposal review and evidence export",
++        "crash_window": "Tracking the seconds around the crash with the crash-window detector",
++        "camera_profile": "Comparing this camera view with saved camera profiles",
+     }
+     queue.phase(job, messages[job.operation])
+-    changes = configured_runner().run(job.operation, job.case_snapshot, job.parameters, job.job_id)
+-    result = PipelineResult.model_validate({**job.case_snapshot.result.model_dump(mode="json"), **changes})
++    parameters = worker_parameters(job)
++    response = configured_runner().run(job.operation, job.case_snapshot, parameters, job.job_id)
++    snapshot = job.case_snapshot.result
++    if job.operation == "crash_window":
++        changes: dict[str, object] = {"crash_window": response}
++    elif job.operation == "camera_profile":
++        changes = {"camera_profile": {"action": parameters["action"], **response}}
++    else:
++        changes = response
++    result = PipelineResult.model_validate({**snapshot.model_dump(mode="json"), **changes})
+     if result.bundle is not None and job.operation in {"build", "review"}:
+         queue.phase(job, "Verifying evidence export provenance")
+         result = import_case_evidence(queue.database_url, job.case_snapshot, result, str(job.parameters["reviewer"]))
++    if job.operation in KEEPS_STAGE:
++        return result, job.case_snapshot.stage
+     stages = {
+         "track": CaseStage.REVIEW,
+         "calibrate": CaseStage.STALE,
+@@ -142,6 +154,33 @@
+     return result, stages[job.operation]
+ 
+ 
++def worker_parameters(job: CaseJob) -> dict[str, object]:
++    """Only the fields the worker operation reads; build also receives the case's recorded crash time."""
++    fields = job.parameters
++    if job.operation == "crash_window":
++        return {
++            "crash_time_seconds": float(fields["crash_time_seconds"]),
++            "crash_time_source": str(fields["crash_time_source"]),
++            "before_seconds": float(fields.get("before_seconds", 5.0)),
++            "after_seconds": float(fields.get("after_seconds", 5.0)),
++        }
++    if job.operation == "camera_profile":
++        action = str(fields["action"])
++        return (
++            {"action": action, "camera_label": str(fields.get("camera_label", "")), "reviewer": str(fields["reviewer"])}
++            if action == "save"
++            else {"action": action}
++        )
++    if job.operation == "build" and job.case_snapshot.result.crash_window is not None:
++        window = job.case_snapshot.result.crash_window
++        return {
++            **fields,
++            "crash_time_seconds": window["crash_time_seconds"],
++            "crash_time_source": window["crash_time_source"],
++        }
++    return dict(fields)
++
++
+ def main() -> int:
+     parser = argparse.ArgumentParser(description=__doc__)
+     parser.add_argument("--job", type=uuid.UUID, required=True)
+--- a/apps/incidentdesk/src/incident_report/case_jobs.py
++++ b/apps/incidentdesk/src/incident_report/case_jobs.py
+@@ -15,13 +15,17 @@
+ 
+ from incident_report.cases import CaseConflict, CaseRecord, CaseStage, PipelineResult
+ 
+-Operation = Literal["track", "calibrate", "build", "review", "analyse"]
++Operation = Literal["track", "calibrate", "build", "review", "analyse", "crash_window", "camera_profile"]
+ STAGES: dict[str, CaseStage] = {
+     "track": CaseStage.TRACKING,
+     "calibrate": CaseStage.CALIBRATING,
+     "build": CaseStage.BUILDING,
+     "review": CaseStage.BUILDING,
++    "crash_window": CaseStage.BUILDING,
++    "camera_profile": CaseStage.CALIBRATING,
+ }
++# Operations that add evidence without replacing the case's reviewed state: the case returns to its previous stage.
++KEEPS_STAGE = frozenset({"crash_window", "camera_profile"})
+ 
+ 
+ class JobStatus(StrEnum):
+@@ -115,14 +119,20 @@
+         return tuple(CaseJob.model_validate(row) for row in rows)
+ 
+     def claim(self, worker_id: uuid.UUID, lease_seconds: int) -> CaseJob | None:
+-        return self._claim(worker_id, lease_seconds, ("track", "calibrate", "build", "review", "analyse"))
++        return self._claim(
++            worker_id,
++            lease_seconds,
++            ("track", "calibrate", "build", "review", "analyse", "crash_window", "camera_profile"),
++        )
+ 
+     def claim_analysis(self, worker_id: uuid.UUID, lease_seconds: int) -> CaseJob | None:
+         """An independent analysis worker must never wait for a reconstruction operation to finish."""
+         return self._claim(worker_id, lease_seconds, ("analyse",))
+ 
+     def claim_reconstruction(self, worker_id: uuid.UUID, lease_seconds: int) -> CaseJob | None:
+-        return self._claim(worker_id, lease_seconds, ("track", "calibrate", "build", "review"))
++        return self._claim(
++            worker_id, lease_seconds, ("track", "calibrate", "build", "review", "crash_window", "camera_profile")
++        )
+ 
+     def _claim(self, worker_id: uuid.UUID, lease_seconds: int, operations: tuple[Operation, ...]) -> CaseJob | None:
+         with psycopg.connect(self.database_url, row_factory=dict_row) as conn:
+@@ -197,9 +207,11 @@
+             raise ValueError("A failed operation requires failed or cancelled status.")
+         with psycopg.connect(self.database_url) as conn:
+             self._fence(conn, job)
++            # An add-on operation's failure leaves the reviewed case usable; its message stays visible.
++            stage = job.case_snapshot.stage if job.operation in KEEPS_STAGE else CaseStage.FAILED
+             row = conn.execute(
+-                "UPDATE workspace_cases SET stage='failed',operation_id=NULL,error=%s,revision=revision+1,updated_at=now() WHERE case_id=%s AND operation_id=%s RETURNING revision",
+-                (message, job.case_id, job.job_id),
++                "UPDATE workspace_cases SET stage=%s,operation_id=NULL,error=%s,revision=revision+1,updated_at=now() WHERE case_id=%s AND operation_id=%s RETURNING revision",
++                (stage, message, job.case_id, job.job_id),
+             ).fetchone()
+             revision = int(row[0]) if row is not None else None
+             conn.execute(
+--- a/apps/incidentdesk/src/incident_report/case_runner.py
++++ b/apps/incidentdesk/src/incident_report/case_runner.py
+@@ -31,7 +31,7 @@
+     def run(
+         self, operation: str, case: CaseRecord, parameters: dict[str, Any], operation_id: uuid.UUID
+     ) -> dict[str, Any]:
+-        allowed = {"track", "calibrate", "build", "review"}
++        allowed = {"track", "calibrate", "build", "review", "crash_window", "camera_profile"}
+         if operation not in allowed:
+             raise PipelineError("Unknown reconstruction operation.")
+         body = {
+--- a/apps/incidentdesk/src/incident_report/cases.py
++++ b/apps/incidentdesk/src/incident_report/cases.py
+@@ -65,6 +65,8 @@
+     calibration_review: dict[str, Any] | None = None
+     quality: CaseQuality | None = None
+     ocr: CaseOcr | None = None
++    crash_window: dict[str, Any] | None = None
++    camera_profile: dict[str, Any] | None = None
+ 
+ 
+ class CaseRecord(BaseModel):
+--- a/apps/incidentdesk/src/incident_report/web/case_workspace.py
++++ b/apps/incidentdesk/src/incident_report/web/case_workspace.py
+@@ -524,8 +524,40 @@
+             jobs.enqueue(case, "build", fields, fields["reviewer"], fields["reason"])
+         except CaseConflict as exc:
+             raise HTTPException(409, str(exc)) from exc
++        return RedirectResponse(f"/cases/{case_id}?tab=reconstruction", status_code=303)
++
++    @app.post("/cases/{case_id}/crash-window")
++    async def crash_window(request: Request, case_id: uuid.UUID) -> Response:
++        """Track the seconds around an officer-given crash time with the crash-window detector (an added run)."""
++        case = owned(request, case_id)
++        fields = await submitted(request, case)
++        try:
++            parameters = crash_window_parameters(fields, case.result.duration_seconds)
++            jobs.enqueue(case, "crash_window", {**fields, **parameters}, fields["reviewer"], fields["reason"])
++        except (ValueError, CaseConflict) as exc:
++            raise HTTPException(422, str(exc)) from exc
+         return RedirectResponse(f"/cases/{case_id}?tab=reconstruction", status_code=303)
+ 
++    @app.post("/cases/{case_id}/camera-profile")
++    async def camera_profile(request: Request, case_id: uuid.UUID) -> Response:
++        """Look up a saved profile for this camera view (offered, never applied), or save one from a reviewed calibration."""
++        case = owned(request, case_id)
++        fields = await submitted(request, case)
++        action = fields.get("action", "")
++        if action not in {"lookup", "save"}:
++            raise HTTPException(422, "Choose to look up or save a camera profile.")
++        if action == "save":
++            label = fields.get("camera_label", "").strip()
++            if not 1 <= len(label) <= 80 or _contains_disallowed_control_chars(label, allow_newlines=False):
++                raise HTTPException(422, "Enter a camera label of 1–80 characters.")
++            if case.result.calibration_revision is None or case.result.calibration_review is None:
++                raise HTTPException(409, "Save a reviewed calibration before creating a camera profile.")
++        try:
++            jobs.enqueue(case, "camera_profile", fields, fields["reviewer"], fields["reason"])
++        except CaseConflict as exc:
++            raise HTTPException(409, str(exc)) from exc
++        return RedirectResponse(f"/cases/{case_id}?tab=calibration", status_code=303)
++
+     @app.post("/cases/{case_id}/review")
+     async def review_proposal(request: Request, case_id: uuid.UUID) -> Response:
+         case = owned(request, case_id)
+@@ -720,3 +752,28 @@
+             media_type="application/zip",
+             headers={"Content-Disposition": f'attachment; filename="incidentdesk-{case_id.hex[:8]}-v{version}.zip"'},
+         )
++
++
++def crash_window_parameters(fields: dict[str, str], duration_seconds: float | None) -> dict[str, float | str]:
++    """Validate an officer-entered crash time and window; the source is recorded with the run."""
++    try:
++        crash_time = float(fields.get("crash_time_seconds", ""))
++        before = float(fields.get("before_seconds") or 5)
++        after = float(fields.get("after_seconds") or 5)
++    except ValueError:
++        raise ValueError("Enter the crash time and window lengths in seconds.") from None
++    if not all(value == value and abs(value) != float("inf") for value in (crash_time, before, after)):
++        raise ValueError("Enter the crash time and window lengths in seconds.")
++    if crash_time < 0 or (duration_seconds is not None and crash_time > duration_seconds):
++        raise ValueError("The crash time must lie inside the uploaded clip.")
++    if not (1 <= before <= 30 and 1 <= after <= 30):
++        raise ValueError("Track 1–30 seconds before and after the crash.")
++    source = fields.get("crash_time_source", "officer")
++    if source not in {"officer", "alert_model"}:
++        raise ValueError("State where the crash time comes from: officer or alert model.")
++    return {
++        "crash_time_seconds": crash_time,
++        "crash_time_source": source,
++        "before_seconds": before,
++        "after_seconds": after,
++    }
+--- a/apps/incidentdesk/src/incident_report/web/templates/case_detail.html
++++ b/apps/incidentdesk/src/incident_report/web/templates/case_detail.html
+@@ -19,10 +19,12 @@
+ {% if track_data %}<section class="product-panel"><div class="panel-heading"><div><h2>Review tracked road users</h2><p>{{ track_data.track_ids | length }} identities · {{ case.result.frame_count }} source frames · All corrections are recorded</p></div><a class="product-button" href="/cases/{{ case.case_id }}?tab=calibration">Continue to calibration →</a></div><div class="track-review-grid"><div class="track-image-column"><form method="get" class="frame-controls"><input type="hidden" name="tab" value="tracks"><label>Source frame <input type="number" name="frame" min="0" max="{{ case.result.frame_count - 1 }}" value="{{ frame }}"></label><button class="product-button secondary">Show frame</button></form><img class="source-frame" src="/cases/{{ case.case_id }}/frame?frame={{ frame }}" alt="Source frame {{ frame }} with road-user track boxes"><table class="compact-table"><caption>Observations at frame {{ frame }}</caption><thead><tr><th>Track</th><th>Class</th><th>State</th><th>Origin</th></tr></thead><tbody>{% for item in track_data.records %}<tr><td>#{{ item.record.track_id }}</td><td>{{ item.record.class_name }}</td><td>{{ item.record.state }}</td><td>{{ item.provenance }}</td></tr>{% else %}<tr><td colspan="4">No observations at this source frame.</td></tr>{% endfor %}</tbody></table></div><form class="product-form track-edit-form" method="post" action="/cases/{{ case.case_id }}/tracks"><fieldset{% if case.busy %} disabled{% endif %}><legend>Correct an observation</legend><input type="hidden" name="action_id" value="{{ action_id }}"><input type="hidden" name="expected_event_id" value="{{ track_data.latest_event_id or '' }}"><input type="hidden" name="expected_sequence" value="{{ track_data.latest_sequence or 0 }}">{{ review_fields() }}<label>Action <select name="action"><option value="correct">Correct box or class</option><option value="add">Add an observation</option><option value="create_track">Create a track</option><option value="delete_observation">Delete an observation</option><option value="delete_track">Delete a track</option><option value="merge">Merge tracks</option><option value="split">Split a track</option><option value="repair_gap">Repair a short gap</option><option value="undo">Undo latest correction</option></select></label><div class="form-two"><label>Track ID <input type="number" name="track_id" min="1" value="{{ track_data.track_ids[0] if track_data.track_ids else 1 }}"></label><label>Source frame <input type="number" name="frame_number" min="0" max="{{ case.result.frame_count - 1 }}" value="{{ frame }}"></label></div><label>Class <select name="class_name"><option value="">Keep existing class</option>{% for name in ['car','truck','bus','motorcycle','bicycle','person'] %}<option>{{ name }}</option>{% endfor %}</select></label><label>Bounding box · source pixels <input name="bbox" placeholder="x1, y1, x2, y2"></label><details><summary>Merge, split & gap fields</summary><div class="form-two">{% for name,label in [('primary_track_id','Keep track'),('secondary_track_id','Merge track'),('new_track_id','New track ID'),('start_frame','First missing frame'),('end_frame','Last missing frame')] %}<label>{{ label }}<input type="number" min="0" name="{{ name }}"></label>{% endfor %}</div></details><button class="product-button" type="submit">Save track correction</button><p class="small-note">Corrections mark downstream reconstruction as outdated. Rebuild before approving a new report.</p></fieldset></form></div></section>
+ {% else %}<div class="product-panel product-empty"><h2>{{ 'Track review is unavailable' if tools_error else 'Your tracks are being prepared' }}</h2><p>{{ tools_error or 'Complete local processing before inspecting road-user tracks.' }}</p></div>{% endif %}
+ {% elif active_tab == 'calibration' %}
++{% set cp = case.result.camera_profile %}<section class="product-panel compact-panel camera-profile-panel"><div class="panel-heading"><div><h2>Known camera</h2><p>Check whether this fixed camera already has a reviewed calibration. A match is offered, never applied: confirm it by reviewing the calibration as usual.</p></div></div>{% if cp and cp.action == 'lookup' %}{% if cp.profile %}{% set chk = cp.checks | selectattr('profile_id', 'equalto', cp.profile.profile_id) | first %}<p><strong>Known camera: {{ cp.profile.camera_label }}</strong> · match score {{ '%.2f'|format(chk.score) if chk else '—' }} · profile {{ cp.profile.profile_id }} revision {{ cp.profile.revision }} · {{ cp.profile.review_state }}</p><p class="small-note">Geometry: {{ cp.profile.geometry.status_label }}{% if not cp.profile.geometry.metric_claims_permitted %} · no measured distances{% endif %}.</p>{% else %}<p>No saved camera profile matches this view.{% if cp.checks %} {{ cp.checks | length }} profile{{ 's' if cp.checks|length > 1 }} compared: {% for c in cp.checks %}{{ c.status | replace('_',' ') }}{{ ', ' if not loop.last }}{% endfor %}.{% endif %} Calibrate this camera as usual.</p>{% endif %}{% elif cp and cp.action == 'save' %}<p>{{ 'Saved camera profile ' ~ cp.profile_id ~ ' (' ~ cp.review_state ~ ').' if cp.created else 'A profile for this exact view already exists (' ~ cp.profile_id ~ ').' }}</p>{% endif %}<form method="post" action="/cases/{{ case.case_id }}/camera-profile" class="product-form"><fieldset{% if case.busy %} disabled{% endif %}>{{ review_fields() }}<input type="hidden" name="action" value="lookup"><button class="product-button secondary">Look for a known camera</button></fieldset></form>{% if case.result.calibration_review %}<form method="post" action="/cases/{{ case.case_id }}/camera-profile" class="product-form"><fieldset{% if case.busy %} disabled{% endif %}>{{ review_fields() }}<input type="hidden" name="action" value="save"><label>Camera label <input name="camera_label" maxlength="80" required placeholder="e.g. Junction 4, northbound"></label><button class="product-button secondary">Save as camera profile</button><p class="small-note">Saves this reviewed calibration for reuse on later uploads from the same unmoved camera.</p></fieldset></form>{% endif %}</section>
+ {% if case.result.tracking_run %}<div class="calibration-layout"><section class="product-panel calibration-image"><div class="panel-heading"><div><h2>Map the road plane</h2><p>Click source points, then enter their road-plane coordinates.</p></div></div><form method="get" class="frame-controls"><input type="hidden" name="tab" value="calibration"><label>Source frame <input type="number" name="frame" min="0" max="{{ case.result.frame_count - 1 }}" value="{{ frame }}"></label><button class="product-button secondary">Show frame</button></form><label class="point-target">Add clicked point to <select id="point-target"><option value="control_text">Control points</option><option value="validation_text">Held-out validation points</option><option value="feature-points">Road feature vertices</option><option value="quick">Quick setup corners</option></select></label><img class="source-frame" id="calibration-source" src="/cases/{{ case.case_id }}/frame?frame={{ frame }}" alt="Source frame {{ frame }}; click to add calibration image coordinates"><p id="point-status" class="small-note" role="status">Image coordinates use {{ case.result.width }} × {{ case.result.height }} source pixels.</p>{% if case.result.calibration %}<div class="calibration-result"><span class="status-tag">Entered-point residual check passed</span><p>Maximum validation error: {{ '%.4f'|format(case.result.calibration.validation_max_error) }} {{ case.result.calibration.world_unit }}</p><small>Saved revision {{ case.result.calibration_revision }}</small></div><a class="product-button" href="/cases/{{ case.case_id }}?tab=reconstruction">Continue to reconstruction →</a>{% endif %}</section><section class="product-panel calibration-inputs"><div class="quick-calibration" id="quick-calibration"><div class="panel-heading"><div><p class="eyebrow">QUICK SETUP · ABOUT 1 MINUTE</p><h2>Top-down view from four clicks</h2><p>Click the corners of one rectangle on the road: two lane lines, a near edge and a far edge. Lanes are assumed to be a standard width, so the result is in proportion but not measured.</p></div></div><ol class="quick-steps"><li>Choose a frame where the road markings are clear.</li><li>Click in order: near left, near right, far right, far left.</li><li>Enter the lanes between your two lines and your best estimate of the near-to-far distance.</li></ol><div class="editor-row"><button type="button" class="product-button secondary" id="quick-start">Start clicking corners</button><button type="button" class="text-button" id="quick-reset">Clear corners</button></div><div class="form-two"><label>Lane width (m) <input type="number" id="quick-lane-width" value="3.65" min="2" max="6" step="0.05"></label><label>Lanes between the lines <input type="number" id="quick-lanes" value="1" min="1" max="8" step="1"></label></div><label>Near-to-far distance (m, estimate) <input type="number" id="quick-length" min="1" max="200" step="0.5" placeholder="e.g. 12 · a car is about 4.5 m long"></label><button type="button" class="product-button" id="quick-fill" disabled>Fill the calibration form</button><p id="quick-status" class="small-note" role="status"></p><p class="small-note">Assumed dimensions stay exploratory: distances are shown in lane widths, never metres, and report approval stays blocked until real measurements are recorded.</p></div><div class="panel-heading"><div><h2>Calibration points</h2><p>Measured geometry, explicit uncertainty.</p></div></div><form method="post" action="/cases/{{ case.case_id }}/calibration" class="product-form"><fieldset{% if case.busy %} disabled{% endif %}>{{ review_fields() }}<input type="hidden" name="frame" value="{{ frame }}"><div class="form-two"><label>Coordinate mode <select name="mode"><option value="non_metric"{% if not case.result.calibration or case.result.calibration.mode == 'non_metric' %} selected{% endif %}>Relative coordinates</option><option value="metric"{% if case.result.calibration and case.result.calibration.mode == 'metric' %} selected{% endif %}>Measured road coordinates</option></select></label><label>World units <select name="world_unit">{% for unit,label in [('relative_units','Relative units'),('m','Metres'),('ft','Feet')] %}<option value="{{ unit }}"{% if case.result.calibration and case.result.calibration.world_unit == unit %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label></div><label>Control points <span class="optional">At least 4</span><textarea id="control_text" name="control_text" rows="5" required placeholder="image_x, image_y, road_x, road_y">{% if case.result.calibration %}{% for p in case.result.calibration.control_points %}{{ p.image_x }},{{ p.image_y }},{{ p.world_x }},{{ p.world_y }}{{ '\n' }}{% endfor %}{% endif %}</textarea></label><label>Held-out validation points <span class="optional">At least 1 separate point</span><textarea id="validation_text" name="validation_text" rows="3" required placeholder="image_x, image_y, road_x, road_y">{% if case.result.calibration %}{% for p in case.result.calibration.validation_points %}{{ p.image_x }},{{ p.image_y }},{{ p.world_x }},{{ p.world_y }}{{ '\n' }}{% endfor %}{% endif %}</textarea></label><label>Maximum allowed validation error <input type="number" step="any" min="0.000001" name="validation_tolerance" required{% if case.result.calibration %} value="{{ case.result.calibration.validation_tolerance }}"{% endif %} placeholder="Enter a tolerance in selected world units"></label><details><summary>Road features · lanes, lines & zones</summary><p class="small-note">Name a feature, choose its type, then click its corners in the source image. Use the “Road feature vertices” point target. Coordinates can also be edited with the keyboard.</p><label>Feature name<input id="feature-name" maxlength="120" placeholder="e.g. Northbound lane"></label><label>Feature type<select id="feature-kind"><option value="road_surface">Complete road surface</option><option value="validity_zone">Validated projection area</option><option value="lane">Lane</option><option value="stop_line">Stop line</option><option value="crossing">Pedestrian crossing</option><option value="monitored_zone">Monitored zone</option></select></label><label>Image vertices · x, y per line<textarea id="feature-points" rows="4" placeholder="Click feature corners in the image"></textarea></label><button class="product-button secondary" type="button" id="add-road-feature">Add road feature</button><div id="road-feature-list" data-features="{{ road_features | tojson | forceescape }}"></div><input type="hidden" name="features" id="road-features-input" value="{{ road_features | tojson | forceescape }}"><p id="road-feature-status" role="status" class="small-note"></p></details><details open><summary>Measurement provenance & camera review</summary><label>Scale basis<select name="scale_basis" required><option value="assumed">Assumed dimensions · exploratory only</option><option value="measured">Measured references</option><option value="relative">Relative coordinates</option></select></label><label>Measurement source / reference<textarea name="measurement_reference" required rows="3" maxlength="2000" placeholder="Identify measurements, survey/reference document, and limitations. State assumptions explicitly."></textarea></label><label>Lens review<select name="lens_review"><option value="unreviewed">Not reviewed</option><option value="negligible">Distortion inspected and negligible in the selected area</option><option value="corrected">Source was corrected before ingestion; record the transformation</option></select></label><label class="checkbox-label"><input type="checkbox" name="fixed_camera" value="yes"> I verified the camera remains fixed throughout this clip.</label><label class="checkbox-label"><input type="checkbox" name="planar_road" value="yes"> I verified the selected road area is approximately planar.</label><label class="checkbox-label"><input type="checkbox" name="geometry_reviewed" value="yes"> I mapped the complete relevant road area and its validated projection region.</label><p class="small-note">Spread control and independent validation points across the entire selected area. The validated projection polygon must stay inside their coverage. Assumed dimensions remain exploratory and block report approval.</p></details><button class="product-button">Validate & save calibration</button><p class="small-note">Relative calibration supports shape and order, not metre-based measurements. Use metric mode only with measured reference coordinates.</p></fieldset></form></section></div>{% else %}<div class="product-panel product-empty"><h2>Processing comes first</h2><p>Once tracking finishes, choose a source frame and calibrate the road plane.</p></div>{% endif %}
+ {% elif active_tab == 'reconstruction' %}
+ {% if case.result.reconstruction_run %}{% include "case_replay.html" %}{% endif %}
+ {% if case.result.events or case.result.assessments %}<section class="product-panel compact-panel proposal-review"><div class="panel-heading"><div><h2>Review a reconstruction proposal</h2><p>Confirm, reject, or correct a proposal. The original and every review revision remain preserved.</p></div><span class="status-tag">{{ case.result.review_revision }}</span></div><form method="post" action="/cases/{{ case.case_id }}/review" class="product-form"><fieldset{% if case.busy or case.stage != 'ready' %} disabled{% endif %}>{{ review_fields() }}<div class="form-two"><label>Proposal type <select name="target_kind"><option value="event">Incident event</option><option value="assessment">Contribution assessment</option></select></label><label>Proposal ID <select name="target_id">{% for event in case.result.events %}<option value="{{ event.event_id }}">Event · {{ event.event_type }} · {{ event.peak_time }} s · {{ event.event_id }}</option>{% endfor %}{% for item in case.result.assessments %}<option value="{{ item.assessment_id }}">Contribution · {{ item.outcome }} · {{ item.assessment_id }}</option>{% endfor %}</select></label></div><label>Review decision <select name="decision"><option value="confirm">Confirm proposal</option><option value="reject">Reject proposal</option><option value="modify">Correct proposal</option></select></label><details><summary>Correction fields · used only for a correction</summary><label>Corrected event time · native source seconds<input type="number" min="0" step="any" name="modified_peak_time"></label><label>Corrected contribution outcome<select name="modified_outcome"><option value="">Keep original outcome</option><option>ONE_CONTRIBUTOR</option><option>MULTIPLE_CONTRIBUTORS</option><option>NO_SUPPORTED_CONTRIBUTOR</option><option>UNDETERMINED</option></select></label><label>Corrected contributing track IDs · JSON list<textarea name="modified_contributing_track_ids" rows="2" placeholder="[1, 2] or []"></textarea></label><p class="small-note">Event corrections may change source time. Contribution corrections may change the outcome and contributing tracks. Unknown source-frame citations stay unresolved.</p></details><button class="product-button">Save proposal review</button></fieldset></form>{% if case.result.review_decisions %}<h3>Current review decisions</h3><ul class="review-decisions">{% for decision in case.result.review_decisions %}<li><strong>{{ decision.action | capitalize }}</strong> · {{ decision.target_kind }} {{ decision.target_id }}<p>{{ decision.note }} · {{ decision.reviewer }}</p>{% if decision.modified_peak_time is not none %}<p>Requested corrected source time: {{ decision.modified_peak_time }} s. Consult the imported evidence for source-frame resolution.</p>{% endif %}</li>{% endfor %}</ul>{% endif %}</section>{% endif %}
++{% set cw = case.result.crash_window %}<section class="product-panel compact-panel crash-window-panel"><div class="panel-heading"><div><h2>Track through the crash</h2><p>Re-track only the seconds around the crash with a stronger detector, so the vehicles involved keep their identities through the impact. The ordinary tracks are not changed.</p></div>{% if cw %}<span class="status-tag">{{ cw.crash_window_run }}</span>{% endif %}</div>{% if cw %}<p>Crash time <strong>{{ '%.2f'|format(cw.crash_time_seconds) }} s</strong> (source time · given by {{ 'the officer' if cw.crash_time_source == 'officer' else 'the alert model' }}).</p><dl class="crash-window-counts">{% for key,label,note in [('kept','Kept','same identity before and after the impact'),('relinked','Re-linked','two tracker IDs joined at the contact · reviewable correction'),('estimated','Estimated','spans the impact only on an estimate · not an observation'),('uncertain','Uncertain','identity across the impact is not known · shown as a gap'),('outside','Outside','not present on both sides of the impact')] %}<div><dt>{{ label }}</dt><dd>{{ cw.identity_counts.get(key, 0) }}</dd><small>{{ note }}</small></div>{% endfor %}</dl>{% if cw.uncertain_identities %}<p class="quality-warning-text">Identity not established across the impact for road user{{ 's' if cw.uncertain_identities|length > 1 }} {% for t in cw.uncertain_identities %}#{{ t }}{{ ', ' if not loop.last }}{% endfor %}. Do not treat their paths as continuous through the crash.</p>{% endif %}<p class="small-note">Identity states are proposals for review. Estimated positions are never shown as detections.</p>{% endif %}<form method="post" action="/cases/{{ case.case_id }}/crash-window" class="product-form"><fieldset{% if case.busy %} disabled{% endif %}>{{ review_fields() }}<input type="hidden" name="crash_time_source" value="officer"><div class="form-two"><label>Crash time · source seconds <input type="number" name="crash_time_seconds" min="0"{% if case.result.duration_seconds %} max="{{ case.result.duration_seconds }}"{% endif %} step="0.01" required{% if cw %} value="{{ cw.crash_time_seconds }}"{% endif %}></label><label>Seconds before / after <span class="form-two"><input type="number" name="before_seconds" min="1" max="30" step="0.5" value="5" aria-label="Seconds before the crash"><input type="number" name="after_seconds" min="1" max="30" step="0.5" value="5" aria-label="Seconds after the crash"></span></label></div><button class="product-button secondary">{{ 'Re-track the crash window' if cw else 'Track the crash window' }}</button><p class="small-note">Uses about a minute of processing per 10 seconds of video. Rebuild the reconstruction afterwards so movement analysis does not claim a vehicle stopped during the impact.</p></fieldset></form></section>
+ <section class="product-panel compact-panel rebuild-panel"><div><h2>{{ 'Build a new reconstruction revision' if case.result.reconstruction_run else 'Prepare the reconstruction' }}</h2><p class="muted">Use the current track corrections and validated calibration. Earlier versions remain available in exported evidence.</p><p class="small-note">Tracks: {{ case.result.tracking_run or 'Not ready' }} · Calibration: {{ case.result.calibration_revision or 'Not ready' }}</p></div><form method="post" action="/cases/{{ case.case_id }}/build" class="product-form"><fieldset{% if case.busy or not case.result.calibration_revision %} disabled{% endif %}>{{ review_fields() }}<label class="checkbox-label"><input type="checkbox" name="tracks_reviewed" value="yes" required> I inspected the road-user tracks and selected calibration.</label><button class="product-button">{{ 'Rebuild reconstruction' if case.result.reconstruction_run else 'Build reconstruction' }} <span aria-hidden="true">→</span></button></fieldset></form></section>
+ {% elif active_tab == 'quality' %}{% include "case_quality.html" %}
+ {% elif active_tab == 'report' %}
+--- /dev/null
++++ b/apps/incidentdesk/tests/test_case_crash_window.py
+@@ -0,0 +1,168 @@
++"""P06: crash-window tracking and camera profiles as queued case operations (real PostgreSQL; worker stubbed).
++
++The reconstruction subprocess is replaced by a stub returning the worker's documented response
++(docs/migration/P06-WORKER-OPERATIONS.md); the worker side is tested in integration/test_case_pipeline_p06.py.
++"""
++
++from __future__ import annotations
++
++import uuid
++from typing import Any
++
++import pytest
++from fastapi.testclient import TestClient
++
++from incident_report import case_job_process
++from incident_report.case_jobs import JobQueue, JobStatus
++from incident_report.cases import CaseRecord, CaseStage, CaseStore
++from test_case_jobs import queued_case, review_fields  # noqa: F401  (fixture)
++
++WINDOW_RESPONSE = {
++    "crash_window_run": "crash-window-" + "ab" * 16,
++    "crash_time_seconds": 3.5,
++    "crash_time_source": "officer",
++    "identity_counts": {"kept": 2, "relinked": 1, "uncertain": 1, "outside": 4},
++    "uncertain_identities": [7],
++}
++
++
++class StubRunner:
++    def __init__(self, response: dict[str, Any]) -> None:
++        self.response = response
++        self.calls: list[tuple[str, dict[str, Any]]] = []
++
++    def run(
++        self, operation: str, case: CaseRecord, parameters: dict[str, Any], operation_id: uuid.UUID
++    ) -> dict[str, Any]:
++        self.calls.append((operation, parameters))
++        return self.response
++
++
++def tracked(queue: JobQueue, case: CaseRecord) -> CaseRecord:
++    """Finish the queued tracking job so the case is idle in review."""
++    job = queue.claim_reconstruction(uuid.uuid4(), 30)
++    assert job is not None and job.operation == "track"
++    queue.complete(
++        job, case.result.model_copy(update={"duration_seconds": 10.0, "tracking_run": "tracking-x"}), CaseStage.REVIEW
++    )
++    return CaseStore(queue.database_url).get(case.case_id, case.link_id)
++
++
++def test_crash_window_form_validates_and_queues_officer_time(
++    queued_case: tuple[TestClient, CaseRecord, JobQueue],  # noqa: F811
++) -> None:
++    client, case, queue = queued_case
++    case = tracked(queue, case)
++    path = f"/cases/{case.case_id}/crash-window"
++    for bad in (
++        {"crash_time_seconds": "-1"},
++        {"crash_time_seconds": "11"},
++        {"crash_time_seconds": "soon"},
++        {"crash_time_seconds": "nan"},
++        {"crash_time_seconds": "3", "before_seconds": "40"},
++        {"crash_time_seconds": "3", "crash_time_source": "guess"},
++    ):
++        assert client.post(path, data={**review_fields(client, case), **bad}).status_code == 422, bad
++    ok = client.post(path, data={**review_fields(client, case), "crash_time_seconds": "3.5"}, follow_redirects=False)
++    assert ok.status_code == 303
++    job = next(j for j in queue.list(case) if j.operation == "crash_window")
++    assert job.status is JobStatus.QUEUED
++    assert job.parameters["crash_time_seconds"] == 3.5 and job.parameters["crash_time_source"] == "officer"
++    assert CaseStore(queue.database_url).get(case.case_id, case.link_id).stage is CaseStage.BUILDING
++
++
++def test_crash_window_result_is_kept_shown_and_passed_to_build(
++    queued_case: tuple[TestClient, CaseRecord, JobQueue],  # noqa: F811
++    monkeypatch: pytest.MonkeyPatch,
++) -> None:
++    client, case, queue = queued_case
++    case = tracked(queue, case)
++    queue.enqueue(
++        case, "crash_window", {"crash_time_seconds": 3.5, "crash_time_source": "officer", "reviewer": "r"}, "r", "test"
++    )
++    job = queue.claim_reconstruction(uuid.uuid4(), 30)
++    assert job is not None and job.operation == "crash_window"
++    stub = StubRunner(WINDOW_RESPONSE)
++    monkeypatch.setattr(case_job_process, "configured_runner", lambda: stub)
++    result, stage = case_job_process.execute_pipeline(queue, job)
++    assert stub.calls == [
++        (
++            "crash_window",
++            {"crash_time_seconds": 3.5, "crash_time_source": "officer", "before_seconds": 5.0, "after_seconds": 5.0},
++        )
++    ]
++    assert stage is CaseStage.REVIEW and result.crash_window == WINDOW_RESPONSE and result.tracking_run == "tracking-x"
++    queue.complete(job, result, stage)
++    saved = CaseStore(queue.database_url).get(case.case_id, case.link_id)
++    assert saved.stage is CaseStage.REVIEW and saved.result.crash_window == WINDOW_RESPONSE
++    page = client.get(f"/cases/{case.case_id}?tab=reconstruction").text
++    assert (
++        "Track through the crash" in page
++        and "Re-linked" in page
++        and "#7" in page
++        and "Do not treat their paths as continuous" in page
++    )
++    build = job.model_copy(
++        update={"operation": "build", "case_snapshot": saved, "parameters": {"reviewer": "r", "tracks_reviewed": "yes"}}
++    )
++    assert case_job_process.worker_parameters(build) == {
++        "reviewer": "r",
++        "tracks_reviewed": "yes",
++        "crash_time_seconds": 3.5,
++        "crash_time_source": "officer",
++    }
++
++
++def test_failed_add_on_operation_leaves_the_case_usable(queued_case: tuple[TestClient, CaseRecord, JobQueue]) -> None:  # noqa: F811
++    _client, case, queue = queued_case
++    case = tracked(queue, case)
++    queue.enqueue(case, "crash_window", {"crash_time_seconds": 3.5, "crash_time_source": "officer"}, "r", "test")
++    job = queue.claim_reconstruction(uuid.uuid4(), 30)
++    assert job is not None
++    queue.fail(job, "Crash-window tracking is not configured on this server.", JobStatus.FAILED)
++    saved = CaseStore(queue.database_url).get(case.case_id, case.link_id)
++    assert (
++        saved.stage is CaseStage.REVIEW
++        and not saved.busy
++        and saved.error is not None
++        and "not configured" in saved.error
++    )
++
++
++def test_camera_profile_lookup_is_offered_and_save_needs_reviewed_calibration(
++    queued_case: tuple[TestClient, CaseRecord, JobQueue],  # noqa: F811
++    monkeypatch: pytest.MonkeyPatch,
++) -> None:
++    client, case, queue = queued_case
++    case = tracked(queue, case)
++    path = f"/cases/{case.case_id}/camera-profile"
++    assert client.post(path, data={**review_fields(client, case), "action": "delete"}).status_code == 422
++    assert (
++        client.post(path, data={**review_fields(client, case), "action": "save", "camera_label": "J4"}).status_code
++        == 409
++    )
++    assert (
++        client.post(path, data={**review_fields(client, case), "action": "lookup"}, follow_redirects=False).status_code
++        == 303
++    )
++    job = queue.claim_reconstruction(uuid.uuid4(), 30)
++    assert job is not None and job.operation == "camera_profile"
++    response = {
++        "profile": {
++            "profile_id": "camera-0123456789abcdef",
++            "revision": 2,
++            "camera_label": "Junction 4",
++            "geometry": {"status_label": "reviewed manual calibration", "metric_claims_permitted": False},
++            "review_state": "reviewed",
++        },
++        "checks": [{"profile_id": "camera-0123456789abcdef", "status": "match", "score": 0.81}],
++        "applied": False,
++    }
++    stub = StubRunner(response)
++    monkeypatch.setattr(case_job_process, "configured_runner", lambda: stub)
++    result, stage = case_job_process.execute_pipeline(queue, job)
++    assert stub.calls == [("camera_profile", {"action": "lookup"})] and stage is CaseStage.REVIEW
++    queue.complete(job, result, stage)
++    page = client.get(f"/cases/{case.case_id}?tab=calibration").text
++    assert "Known camera: Junction 4" in page and "0.81" in page and "offered, never applied" in page
++    assert result.calibration_revision is None  # nothing applied to the case's calibration
+--- /dev/null
++++ b/apps/incidentdesk/src/incident_report/migrations/0027_case_crash_window_profiles.sql
+@@ -0,0 +1,4 @@
++-- P06: crash-window tracking and camera-profile lookup/save run as queued reconstruction operations.
++ALTER TABLE workspace_case_jobs DROP CONSTRAINT workspace_case_jobs_operation_check;
++ALTER TABLE workspace_case_jobs ADD CONSTRAINT workspace_case_jobs_operation_check
++ CHECK(operation IN ('track','calibrate','build','review','analyse','crash_window','camera_profile'));
+--- /dev/null
++++ b/apps/incidentdesk/src/incident_report/migrations/0027_case_crash_window_profiles.down.sql
+@@ -0,0 +1,4 @@
++-- Fails while crash_window/camera_profile jobs exist: their history is never deleted by a downgrade.
++ALTER TABLE workspace_case_jobs DROP CONSTRAINT workspace_case_jobs_operation_check;
++ALTER TABLE workspace_case_jobs ADD CONSTRAINT workspace_case_jobs_operation_check
++ CHECK(operation IN ('track','calibrate','build','review','analyse'));
