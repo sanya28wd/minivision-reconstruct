@@ -1,12 +1,14 @@
 """Deterministic Canvas exports streamed through one Chromium and FFmpeg process."""
 
 import base64
+import json
+import os
 from collections.abc import Callable
 from contextlib import ExitStack
 from datetime import UTC, datetime
 from pathlib import Path
 import shutil
-from tempfile import TemporaryDirectory
+from tempfile import NamedTemporaryFile, TemporaryDirectory
 from typing import TypedDict
 
 import cv2
@@ -17,7 +19,7 @@ from playwright.sync_api import Browser, Page, Playwright, Error as PlaywrightEr
 
 from minivision_reconstruct.evidence.integrity import sha256_file
 from minivision_reconstruct.reconstruction.media import ASSET_DIRECTORY, ReplayMediaConnector
-from minivision_reconstruct.reconstruction.models import ArtifactHash, ExportManifest, ReplayExportError, require_identifier
+from minivision_reconstruct.reconstruction.models import ArtifactHash, ExportManifest, ReplayBundle, ReplayExportError, require_identifier
 from minivision_reconstruct.reconstruction.pipeline import FFmpegEncoder
 from minivision_reconstruct.reconstruction.storage import write_record
 
@@ -29,7 +31,8 @@ class RenderImages(TypedDict):
 
 BOOTSTRAP = """async ({base, bundle}) => {
   const renderer = await import(base + '/assets/renderer.js');
-  const index = renderer.indexBundle(bundle);
+  const options = renderer.initialDrawOptions(bundle);
+  const index = renderer.displayIndex(renderer.indexBundle(bundle), options.focusTrackIds);
   const map = document.createElement('canvas'); map.width = 1060; map.height = 790;
   const camera = document.createElement('canvas'); camera.width = 720; camera.height = 790;
   const comparison = document.createElement('canvas'); comparison.width = 1920; comparison.height = 1080;
@@ -37,20 +40,56 @@ BOOTSTRAP = """async ({base, bundle}) => {
   document.body.append(comparison);
   window.renderEvidence = async ({image, sourceFrame}) => {
     const bitmap = await createImageBitmap(await (await fetch('data:image/png;base64,' + image)).blob());
-    renderer.renderMap(map.getContext('2d'), bundle, index, sourceFrame, bundle.scene, renderer.DEFAULT_VIEW, renderer.DEFAULT_OPTIONS, null);
+    renderer.renderMap(map.getContext('2d'), bundle, index, sourceFrame, bundle.scene, renderer.DEFAULT_VIEW, options, null);
     renderer.renderCamera(camera.getContext('2d'), bitmap, bundle, index, sourceFrame, null);
     renderer.renderComparison(comparison.getContext('2d'), map, camera, bundle, sourceFrame);
-    renderer.renderMap(road.getContext('2d'), bundle, index, sourceFrame, bundle.scene, renderer.DEFAULT_VIEW, renderer.DEFAULT_OPTIONS, null);
+    renderer.renderMap(road.getContext('2d'), bundle, index, sourceFrame, bundle.scene, renderer.DEFAULT_VIEW, options, null);
     bitmap.close();
     return {road: road.toDataURL('image/png').split(',')[1], comparison: comparison.toDataURL('image/png').split(',')[1]};
   };
 }"""
 
 
+def geometry_state(bundle: ReplayBundle) -> dict[str, str]:
+    """The geometry and quality state the replay badge shows (index.ts), stated in words for every export (P05-06)."""
+    image_plane = bundle.presentation is not None and bundle.presentation.coordinate_space == "image_plane"
+    quality = bundle.quality
+    geometry = ("Image coordinates - road layout not calibrated" if image_plane
+                else "Measured road plane" if quality is not None and quality.scale_verified else "Inferred layout - unmeasured")
+    review = ("quality unassessed" if quality is None else "quality checks passed for review" if quality.ready_for_review else "quality review required")
+    return {"geometry": geometry, "quality": review,
+            "coordinate_space": "image_plane" if image_plane else "road_plane",
+            "scale_verified": str(bool(quality is not None and quality.scale_verified)).lower()}
+
+
+def stamp_state(image: NDArray[uint8], bundle: ReplayBundle, source_frame: int) -> NDArray[uint8]:
+    """Burn the geometry/quality state and the cited source frame/time into an exported frame (never dropped by a viewer)."""
+    state = geometry_state(bundle)
+    entry = bundle.source_frames[source_frame] if 0 <= source_frame < len(bundle.source_frames) else None
+    if entry is None or entry.source_frame != source_frame:
+        entry = next((item for item in bundle.source_frames if item.source_frame == source_frame), None)
+    if entry is None:
+        raise ReplayExportError(f"Source frame {source_frame} is not part of this case.")
+    time = entry.source_time
+    text = f"{state['geometry']} | {state['quality']} | source frame {source_frame} | source time {time:.3f} s | reviewer approval required"
+    out = image.copy()
+    cv2.rectangle(out, (0, out.shape[0] - 44), (out.shape[1], out.shape[0]), (32, 32, 32), -1)
+    cv2.putText(out, text, (18, out.shape[0] - 15), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (255, 255, 255), 2, cv2.LINE_AA)
+    return out
+
+
+def _png(image: NDArray[uint8]) -> str:
+    ok, encoded = cv2.imencode(".png", image)
+    if not ok:
+        raise ReplayExportError("Cannot encode a stamped export frame.")
+    return base64.b64encode(encoded.tobytes()).decode("ascii")
+
+
 class CanvasExportConnector:
     """A persistent Chromium page invoking the exact interactive scene renderer."""
 
     def __init__(self, media: ReplayMediaConnector) -> None:
+        self.bundle: ReplayBundle = media.bundle
         self.playwright: Playwright = sync_playwright().start()
         try:
             self.browser: Browser = self.playwright.chromium.launch(headless=True)
@@ -66,9 +105,11 @@ class CanvasExportConnector:
         if not success:
             raise ReplayExportError(f"Cannot encode camera frame {source_frame} for Canvas export.")
         try:
-            return self.page.evaluate("args => window.renderEvidence(args)", {"image": base64.b64encode(encoded).decode("ascii"), "sourceFrame": source_frame})
+            rendered: RenderImages = self.page.evaluate("args => window.renderEvidence(args)", {"image": base64.b64encode(encoded).decode("ascii"), "sourceFrame": source_frame})
         except PlaywrightError as error:
             raise ReplayExportError(f"Canvas renderer failed at source frame {source_frame}: {error}") from error
+        return {"road": _png(stamp_state(_decode_png(rendered["road"]), self.bundle, source_frame)),
+                "comparison": _png(stamp_state(_decode_png(rendered["comparison"]), self.bundle, source_frame))}
 
     def close(self) -> None:
         self.browser.close()
@@ -114,6 +155,10 @@ def export_reconstruction(media: ReplayMediaConnector, destination: Path, scene_
         for filename in ("observations.jsonl", "source_frames.jsonl", "replay_frames.jsonl", "manifest.json"):
             output_name = "reconstruction_manifest.json" if filename == "manifest.json" else filename
             shutil.copyfile(media.run_directory / filename, staged / output_name)
+        for artifact in media.bundle.manifest.artifacts:
+            if artifact.filename in {"quality.json", "quality_review.json"}:
+                shutil.copyfile(media.run_directory / artifact.filename, staged / artifact.filename)
+        (staged / "geometry_state.json").write_text(json.dumps(geometry_state(media.bundle), indent=2, sort_keys=True) + "\n", encoding="utf-8")
         write_record(staged / "scene.json", media.bundle.scene)
         write_record(staged / "markers.json", media.bundle.markers)
         manifest = ExportManifest(
@@ -140,7 +185,15 @@ def export_snapshot(media: ReplayMediaConnector, destination: Path, source_frame
     try:
         result = _snapshot_images(media, renderer, source_frame)
         destination.parent.mkdir(parents=True, exist_ok=True)
-        destination.write_bytes(base64.b64decode(result["comparison"]))
+        with NamedTemporaryFile(prefix=".snapshot-", dir=destination.parent, delete=False) as stream:
+            temporary = Path(stream.name)
+            stream.write(base64.b64decode(result["comparison"]))
+            stream.flush()
+            os.fsync(stream.fileno())
+        try:
+            destination.hardlink_to(temporary)
+        finally:
+            temporary.unlink()
     finally:
         renderer.close()
     return destination

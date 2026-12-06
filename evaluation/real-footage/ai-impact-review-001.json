@@ -1,0 +1,149 @@
+{
+  "schema_version": "1.0",
+  "review_id": "ai-impact-review-001",
+  "reviewer": "Codex (AI visual review)",
+  "human_verified": false,
+  "method": "Visual inspection of all predefined development keyframes using full-frame and impact-zoom contact sheets, followed by source-pixel crops and intermediate frames where needed. Integer choices reference the frozen proposal index; arrays are manually estimated source-pixel boxes. Null decisions have explicit visibility reasons. Uncertain frames remain review candidates and are not ground truth.",
+  "clips": {
+    "hSt-aJwZqsY_2_00": {
+      "participants": {"A": "Dark sedan approaching from the bottom-left road", "B": "Dark taller vehicle approaching from the upper road"},
+      "roles": {"A": [null, null, 2, 3, 0, [795, 408, 845, 450], [849, 389, 896, 436], [901, 391, 943, 437], [928, 389, 980, 431]], "B": [0, 0, [735, 370, 759, 410], 1, 1, [773, 407, 815, 445], [815, 381, 850, 436], [812, 371, 868, 422], [816, 365, 876, 411]]},
+      "uncertain_frames": {"A": [96, 111, 126, 141], "B": [96, 111, 126, 141]},
+      "not_visible": {"A": {"21": "offscreen before entry", "36": "offscreen before entry"}},
+      "notes": "Replaced unrelated pedestrians and post-impact debris proposals. Post-impact identities and boxes are uncertain because both participants rotate and overlap; source-frame crops were inspected. These estimates require independent confirmation."
+    },
+    "mOwuW8t6-GQ_2_00": {
+      "participants": {"A": "Blue car approaching from the lower-right road", "B": "Gray vehicle turning down from the upper-right side road"},
+      "roles": {"A": [15, 10, 4, 1, 0, 0, 1, 1, 1], "B": [1, 0, 0, 0, 2, 1, 0, 0, 0]},
+      "uncertain_frames": {"A": [], "B": [144]},
+      "not_visible": {},
+      "notes": "Followed the blue approaching car rather than the unrelated gray car moving down the road. Gray participant is partly occluded at impact."
+    },
+    "mhQIf0yVU3g_3_00": {
+      "participants": {"A": "Black MPV crossing from left to right", "B": "White car facing left in the upper-right approach"},
+      "roles": {"A": [null, 11, 4, 2, 0, 0, 1, 2, 1], "B": [2, 1, 1, 0, 1, [920, 165, 1058, 256], 0, 1, 0]},
+      "uncertain_frames": {"A": [], "B": [68, 77]},
+      "not_visible": {"A": {"23": "offscreen to the left; the other black MPV already in view travels in the opposite direction"}},
+      "notes": "The silver turning car in the foreground is unrelated. Preserved the crossing black MPV identity instead of switching to the black vehicle traveling left. White participant is heavily occluded immediately after impact."
+    },
+    "7_GBBO6jreo_00": {
+      "participants": {"A": "Headlight-facing vehicle approaching from the left, later overturned on the right", "B": "Wrong-direction vehicle entering from the right"},
+      "roles": {"A": [3, 4, 1, 2, [1087, 240, 1147, 281], 1, [1180, 228, 1280, 284], 1, 2], "B": [null, null, null, 0, [1132, 241, 1191, 284], 0, [1127, 230, 1202, 282], [1125, 230, 1200, 283], 1]},
+      "uncertain_frames": {"A": [125, 138, 150], "B": [125, 138, 150, 163]},
+      "not_visible": {"B": {"75": "offscreen to the right", "87": "offscreen to the right", "100": "headlight spill enters the frame but the vehicle body remains offscreen"}},
+      "notes": "Split the merged impact proposal into two approximate vehicle boxes. Night glare and overturning make identities at impact uncertain; these frames remain flagged."
+    },
+    "russia20_00": {
+      "participants": {"A": "Light-colored lead MPV", "B": "Blue SUV approaching from behind on the left"},
+      "roles": {"A": [0, 0, 0, 1, 1, 1, 2, 2], "B": [null, null, null, 0, 0, 0, 0, 0]},
+      "uncertain_frames": {"A": [], "B": []},
+      "not_visible": {"B": {"0": "offscreen to the left", "13": "offscreen to the left", "26": "offscreen to the left"}},
+      "notes": "Used the full view after impact so the lead MPV is retained when it leaves the impact zoom. Rear SUV is not visible before its entry."
+    },
+    "s80RaghtMRk_00": {
+      "participants": {"A": "Lead articulated truck with red cab and yellow trailer", "B": "Following articulated truck with dark cab and yellow trailer"},
+      "roles": {"A": [[1248, 220, 1818, 480], [1170, 214, 1788, 485], 0, [1097, 209, 1708, 488], [1034, 207, 1655, 488], [963, 202, 1610, 484], [900, 196, 1582, 478]], "B": [null, [1857, 347, 1920, 487], 2, [1703, 303, 1920, 491], [1650, 299, 1920, 491], 1, [1562, 291, 1920, 490]]},
+      "uncertain_frames": {"A": [9, 33, 45, 57, 65], "B": [9, 21, 33, 45, 57, 65]},
+      "not_visible": {"B": {"0": "following truck is offscreen to the right"}},
+      "notes": "Labelled each truck including its connected trailer, rather than the unrelated dark passenger car. Manual boxes replace cab-only or merged truck detections. Foreground poles, trailer overlap, source redaction, and the right image boundary limit precision."
+    },
+    "PVYTq0m-OR0_00": {
+      "participants": {"A": "Rear light-colored car in the stopped pair", "B": "Approaching car alongside the median on the left"},
+      "roles": {"A": [0, 0, 0, 0, [630, 546, 676, 580]], "B": [4, [486, 606, 535, 636], 2, [532, 565, 593, 604], [594, 551, 645, 587]]},
+      "uncertain_frames": {"A": [192], "B": [157, 180, 192]},
+      "not_visible": {},
+      "notes": "The upper light-colored car is ahead of the initial struck participant. Manually estimated the approaching car when missed by the detector and split the merged collision box at the final keyframe. Night glare and overlapping bodies require confirmation at impact."
+    },
+    "Xe9CoVqpv9c_2_00": {
+      "participants": {"A": "Dark box-shaped sedan turning left onto the upper road", "B": "Silver car approaching from the right on the upper road"},
+      "roles": {"A": [0, 0, 0, 0, 0, 2, 2, 2], "B": [null, null, null, [1188, 101, 1280, 165], 1, 0, 1, 1]},
+      "uncertain_frames": {"A": [], "B": [136, 149]},
+      "not_visible": {"B": {"99": "offscreen to the right", "112": "offscreen to the right", "124": "offscreen to the right"}},
+      "notes": "Kept the upper-road collision pair after they leave the impact crop. The red car entering from the foreground is unrelated. The silver car is blurred on entry and at contact."
+    },
+    "FJcKTvBI75U_01": {
+      "participants": {"A": "Silver MPV stationary near the crossing", "B": "Dark car passing diagonally toward the upper-right road"},
+      "roles": {"A": [0, 0, 0, 0, 1, 0, 0, 0, 0], "B": [null, null, null, null, 0, 2, 6, 9, [985, 136, 1060, 185]]},
+      "uncertain_frames": {"A": [], "B": [311]},
+      "not_visible": {"B": {"213": "offscreen; the partial vehicle at the lower-left edge exits in the opposite direction", "225": "offscreen", "238": "offscreen", "250": "offscreen immediately before fast entry"}},
+      "notes": "Followed the dark car beyond the zoom crop after contact. Its final position is estimated behind road signage and branches, requiring confirmation."
+    },
+    "pA6q7Q2EQrw_8_00": {
+      "participants": {"A": "Light-colored hatchback crossing toward the right", "B": "Dark following vehicle approaching from the upper-left"},
+      "roles": {"A": [1, 2, 0, 0, [720, 233, 1002, 377], 0, 1, 1, 1], "B": [[215, 43, 335, 150], [270, 81, 389, 190], [354, 119, 500, 238], [463, 165, 631, 295], [602, 209, 801, 370], [639, 205, 831, 387], [557, 187, 804, 385], [558, 185, 804, 386], [558, 187, 804, 386]]},
+      "uncertain_frames": {"A": [60, 72], "B": [10, 23, 35, 48, 60, 72, 85, 97, 110]},
+      "not_visible": {},
+      "notes": "The small person-class proposals alongside the hatchback are not used as participant B. The dark vehicle body is poorly exposed; its manual boxes and identity are low-confidence visual estimates throughout. This clip needs close independent review."
+    },
+    "Hg0kgEuDppk_00": {
+      "participants": {"A": "Dark car parked alongside the upper curb", "B": "Moving white SUV alongside the parked car"},
+      "roles": {"A": [0, 0, 0, 1, 1, 1, 1, 1], "B": [2, 1, 1, 0, 0, 0, 0, 0]},
+      "uncertain_frames": {"A": [], "B": []},
+      "not_visible": {},
+      "notes": "The stationary white car farther right is unrelated. Followed the moving white SUV and the dark parked car without switching their roles when proposal ordering changes."
+    },
+    "VVgQuJDBIfU_01": {
+      "participants": {"A": "Silver SUV turning into the upper road", "B": "Dark sedan approaching from the left"},
+      "roles": {"A": [12, 6, 1, 1, 2, 2, 5, 8, 7], "B": [null, null, 12, 3, 0, 0, 1, 1, 1]},
+      "uncertain_frames": {"A": [137], "B": [137]},
+      "not_visible": {"B": {"87": "offscreen to the left", "100": "offscreen to the left"}},
+      "notes": "The white car turning in the foreground is unrelated to the contact between the silver SUV and dark sedan. Kept both collision participants after they leave the impact box."
+    },
+    "6wze8ucfW1g_00": {
+      "participants": {"A": "Articulated tanker truck passing the traffic island"},
+      "roles": {"A": [[836, 415, 1085, 596], [840, 372, 995, 505], [801, 335, 897, 441], 0, 0, [697, 253, 785, 334], [661, 242, 750, 310], 0, [617, 235, 735, 293]]},
+      "uncertain_frames": {"A": [68, 74, 87]},
+      "not_visible": {},
+      "notes": "Replaced the tail-lamp-only detections with whole connected-vehicle boxes. Dust, the traffic island and turning trailer limit the final manual boxes. The fixed traffic signal mistaken for a road user is excluded."
+    },
+    "1D0KxP4drTU_00": {
+      "participants": {"A": "Red coach sliding toward the roadside"},
+      "roles": {"A": [4, 4, 0, 0, 0, 0, [926, 195, 1421, 421], [940, 206, 1439, 435], [1010, 205, 1460, 440]]},
+      "uncertain_frames": {"A": [234]},
+      "not_visible": {},
+      "notes": "Kept the coach rather than the foreground car or pedestrians. Rejoined fragmented detections into a whole coach box after impact; the final box is uncertain in dust and low exposure."
+    },
+    "T636miXHz3U_00": {
+      "participants": {"A": "White Toyota pickup leaving the left edge of the carriageway"},
+      "roles": {"A": [12, 1, 0, 0, 1, 0, 0]},
+      "uncertain_frames": {"A": []},
+      "not_visible": {},
+      "notes": "Followed the pickup, not the adjacent silver SUV. The pickup remains partly visible through dust after leaving the lane."
+    },
+    "P9JZFMr8NeQ_00": {
+      "participants": {"A": "Yellow coupe crossing the sidewalk and striking the sign"},
+      "roles": {"A": [0, 0, 0, 0, 0, 0, 0, 8, 9]},
+      "uncertain_frames": {"A": []},
+      "not_visible": {},
+      "notes": "Used the full frame before and after the sidewalk impact; the yellow coupe remains visible outside the impact zoom."
+    },
+    "6oymx7wBmjw_03": {
+      "participants": {"A": "Light-colored SUV crossing left to right", "B": "Oncoming car that reaches the fence to the lower-right of the SUV"},
+      "roles": {"A": [1, 1, 0, 0, 0, 0, 0, 0, 0], "B": [null, null, null, [351, 204, 400, 243], [296, 241, 351, 282], [310, 239, 374, 286], 2, 3, 1]},
+      "uncertain_frames": {"A": [], "B": [0, 3, 16, 28, 41, 54, 66, 79, 91]},
+      "not_visible": {"B": {"0": "unresolved under headlight saturation; not a reliable absence decision", "3": "unresolved under headlight saturation; not a reliable absence decision", "16": "unresolved under headlight saturation; not a reliable absence decision"}},
+      "notes": "Severe headlight saturation prevents reliable early B boxes and reduces confidence through contact. Nulls at frames 0, 3 and 16 mean unresolved annotation, not established invisibility. The detector's passing car above the collision is not used as B."
+    },
+    "Xu1KsH1j2iQ_1_00": {
+      "participants": {"A": "White MPV descending from the upper road", "B": "Dark sedan crossing left to right"},
+      "roles": {"A": [12, 11, 8, 0, 2, null, null, null, null], "B": [null, [0, 428, 15, 493], 26, 13, 0, 3, null, null, null]},
+      "uncertain_frames": {"A": [113], "B": [76]},
+      "not_visible": {"A": {"125": "offscreen to the right", "138": "offscreen to the right", "150": "offscreen to the right", "163": "offscreen to the right"}, "B": {"63": "offscreen to the left", "138": "offscreen to the right", "150": "offscreen to the right", "163": "offscreen to the right"}},
+      "notes": "Kept the collision pair rather than switching to the motorcycles after both cars exit the image. B's first partial edge box is uncertain; A is clipped by the right boundary at contact."
+    },
+    "oAYCNrUXNow_00": {
+      "participants": {"A": "Blue wagon turning down from the upper-right approach", "B": "Dark sedan crossing from left to right over the crossing"},
+      "roles": {"A": [1, 0, 0, 0, 1, 1, 1, 1, 1], "B": [3, 3, 1, 1, 0, 0, 0, 0, 0]},
+      "uncertain_frames": {"A": [], "B": []},
+      "not_visible": {},
+      "notes": "Followed the blue wagon and crossing dark sedan; excluded the gray car waiting to their left."
+    },
+    "fzWY0vLAXzI_00": {
+      "participants": {"A": "Gray high-roof minibus descending toward the intersection", "B": "Light-blue hatchback crossing left to right and overturning"},
+      "roles": {"A": [3, 1, 1, 0, 0, 0, 0, 1, 2], "B": [5, 3, 2, 1, 1, 1, [1010, 143, 1285, 321], [1184, 131, 1440, 330], 8]},
+      "uncertain_frames": {"A": [], "B": [109, 120, 130]},
+      "not_visible": {},
+      "notes": "Added boxes for the overturned hatchback when the detector misses it. Its body rotates and deforms, so the final three boxes require confirmation. The stationary red car is unrelated."
+    }
+  }
+}

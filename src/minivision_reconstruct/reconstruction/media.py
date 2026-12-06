@@ -18,9 +18,11 @@ from starlette.responses import FileResponse, JSONResponse, Response
 from starlette.routing import Route
 import uvicorn
 
-from minivision_reconstruct.domain.models import EvidenceManifest, FrameRate
+from minivision_reconstruct.domain.models import CalibrationDocument, EvidenceManifest, FrameRate
 from minivision_reconstruct.domain.errors import EvidenceError
 from minivision_reconstruct.reconstruction.models import ReconstructionError, ReplayBundle, require_child
+from minivision_reconstruct.reconstruction.incidents import replay_incidents
+from minivision_reconstruct.reconstruction.presentation import presentation_metadata
 from minivision_reconstruct.reconstruction.storage import load_bundle, verify_hash
 from minivision_reconstruct.video.reader import read_frame_at
 
@@ -39,7 +41,10 @@ class ReplayMediaConnector:
         self.video_path = require_child(cases_root / manifest.source_video_path, cases_root / manifest.case_id)
         verify_hash(self.video_path, manifest.source_video_sha256)
         verify_hash(require_child(cases_root / manifest.source_tracks_path, cases_root / manifest.case_id), manifest.source_tracks_sha256)
-        verify_hash(require_child(cases_root / manifest.source_calibration_path, cases_root / manifest.case_id), manifest.source_calibration_sha256)
+        calibration_path = require_child(cases_root / manifest.source_calibration_path, cases_root / manifest.case_id)
+        verify_hash(calibration_path, manifest.source_calibration_sha256)
+        calibration = TypeAdapter(CalibrationDocument).validate_json(calibration_path.read_bytes())
+        self.bundle = self.bundle.model_copy(update={"presentation": presentation_metadata(calibration, self.bundle)})
         self.token = uuid4().hex
         self.port = port
         self.base_url = f"http://127.0.0.1:{port}/{self.token}"
@@ -59,6 +64,10 @@ class ReplayMediaConnector:
 
     async def _bundle(self, request: Request) -> Response:
         return Response(self.bundle.model_dump_json(), media_type="application/json", headers={"Cache-Control": "no-store"})
+
+    async def _incidents(self, request: Request) -> Response:
+        incidents = await run_in_threadpool(replay_incidents, self.run_directory)
+        return Response(incidents.model_dump_json(), media_type="application/json", headers={"Cache-Control": "no-store"})
 
     async def _video(self, request: Request) -> FileResponse:
         return FileResponse(self.run_directory / "replay.mp4", media_type="video/mp4")
@@ -121,6 +130,7 @@ class ReplayMediaRegistryConnector:
     def start(self) -> None:
         app = Starlette(routes=[
             Route("/{token}/bundle", self._bundle), Route("/{token}/video", self._video),
+            Route("/{token}/incident.json", self._incidents),
             Route("/{token}/frame/{frame_number:int}", self._frame),
             Route("/{token}/assets/{filename}", self._asset), Route("/{token}/health", self._health),
         ], middleware=[Middleware(CORSMiddleware, allow_origin_regex=r"http://(localhost|127\.0\.0\.1):\d+", allow_methods=["GET", "HEAD"], allow_headers=["Range"])])
@@ -150,6 +160,9 @@ class ReplayMediaRegistryConnector:
 
     async def _bundle(self, request: Request) -> Response:
         return await self._connector(request)._bundle(request)
+
+    async def _incidents(self, request: Request) -> Response:
+        return await self._connector(request)._incidents(request)
 
     async def _video(self, request: Request) -> Response:
         return await self._connector(request)._video(request)

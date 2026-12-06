@@ -1,0 +1,34 @@
+{
+  "format": "minivision.p04-pilot-plan/2",
+  "run_id": "P04 pilot 003: onset-aware target for the fine-tuned crop model, and a long false-alarm test",
+  "declared_on": "2026-11-24, after pilot 002 and before any pilot-003 extraction, training or scoring",
+  "question": "Does labelling the windows just before impact as 'not yet a crash' cut the early alerts of the fine-tuned MViT crop model (pilot 002 arm A3) without losing on-time hits, and what is its false-alert rate on hours, not minutes, of ordinary fixed-camera traffic?",
+  "motivation": "In pilot 002 A3, 18 of 40 dev alerts were early; 12 of them fire 1-2 s before impact. Under the pilot 001/002 rule, windows whose impact lies 0-1 s after the window end (impact - start in (2.0, 3.0] s) are excluded from training and from threshold selection, so nothing teaches or penalises alerting there.",
+  "splits": "identical to pilot 002 (train / select / dev / eval_traffic); calibration_candidate and all sealed sources (real_test, UA reserved sequences, week8_heldout) untouched",
+  "windows": "identical to pilot 002 (2.0 s, 16 frames, 0.5 s stride; 2.0 s stride for UA training negatives)",
+  "crops": "identical proposal rule to pilot 002 (YOLOv8n, 1280 px, conf 0.15, up to 2 pair crops + 8 tiles of side H/2, 224x224)",
+  "label_rules": {
+    "base": "pilot 001/002: positive if impact - start in [0.25, 1.75]; negative if impact - start >= 3.0 or ordinary traffic; else excluded",
+    "onset": "as base, plus windows with impact - start in (2.0, 3.0) become negative ('not yet a crash'); (1.75, 2.0] and post-impact windows stay excluded"
+  },
+  "crop_labels": "as pilot 002 under the chosen window rule (positive crops contain >= 50% of the released impact box; every crop of a negative window is negative)",
+  "training_sampling": "train/select labelled clips re-extracted on CPU with the onset rule; negatives of the new onset band kept with probability 1.0, all other negatives with 0.25 (pilot 002 value)",
+  "arms": {
+    "A3": "pilot 002 A3 checkpoint unchanged (finetune-mvit/best.pt, SHA-256 1306c6e5...), threshold chosen under the base rule (pilot 002 result row) and, as an ablation, under the onset rule",
+    "A4": "MViT-V2-S Kinetics-400 fine-tuned from the Kinetics weights with exactly the A3 recipe (AdamW 1e-4 / head 1e-3, wd 0.05, batch 16 at 1:3, up to 10 epochs, patience 3 on selection crop AP, seed 9, bf16) on onset-rule crop labels; threshold chosen under the onset rule"
+  },
+  "operating_point": "threshold with highest window-level F1 on selection windows under the stated label rule (window score = max crop score)",
+  "evaluation": {
+    "dev": "identical outcome definitions to pilots 001/002 on the 40 dev clips (hit = first alert centre within 1 s of impact; early = more than 1 s before; late; miss), peak within 1 s, window AUROC under the base rule, no-detector subgroup",
+    "eval_traffic": "the same 8.66 minutes of UA-DETRAC held-out sessions as pilots 001/002 (comparison row)",
+    "long_false_alarm": "AI City Challenge 2021 Track 4 training videos (fixed highway cameras, about 15 min each, CC BY 4.0 per the release's license.txt) that have no entry in the official train-anomaly-results.txt, restricted to video IDs congruent to 1 mod 4 (declared before viewing any scores); all windows negative (weak label: the release lists every anomaly in the training videos); 2.0 s windows at 0.5 s stride, 16 frames sampled from the 30 fps stream; alerts and alerts per hour with an exact Poisson 95% interval; anomaly videos and all AI City test videos untouched"
+  },
+  "decision_rule": "A4 replaces A3 if it has at least as many dev on-time hits and fewer early alerts; otherwise A3 stays. AI City false alerts per hour are reported for both and, if A4 doubles A3's rate, A4 is not adopted.",
+  "limitations": [
+    "dev clips have been seen in pilots 001-002; this is development evidence, not a held-out claim",
+    "AI City cameras are far-field 800x410 highway views unlike the ACCIDENT compilations, so the long false-alarm rate measures generalisation to a new domain as well",
+    "the 'no incident' label of non-anomaly AI City training videos is the dataset's own annotation, not re-checked by a person"
+  ],
+  "dependencies": "none new",
+  "compute": "BITS Sharanga HPC; CPU array for onset trainclips and AI City windows, one H100/A100 for A4 training, GPU array for scoring; all files under /scratch/shivang/incidentdesk only"
+}

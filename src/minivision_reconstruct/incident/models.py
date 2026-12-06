@@ -4,7 +4,7 @@ Deliberately without speed, velocity, acceleration, or time-to-collision fields.
 proposal; reviewer decisions are stored separately so the original proposal is never rewritten.
 """
 
-from typing import Literal, Self
+from typing import Final, Literal, Self
 
 from pydantic import Field, model_validator
 
@@ -17,7 +17,7 @@ CollisionType = Literal["rear_end", "sideswipe", "t_bone", "head_on", "single", 
 SignalName = Literal[
     "closest_approach", "simultaneous_occupancy",
     "post_event_stop", "heading_jump", "post_event_obstruction",
-    "image_box_overlap",
+    "image_box_overlap", "track_disruption_at_contact",
 ]
 SignalKind = Literal["proximity", "consequence", "supporting"]
 SIGNAL_KINDS: dict[str, SignalKind] = {
@@ -26,6 +26,7 @@ SIGNAL_KINDS: dict[str, SignalKind] = {
     "post_event_stop": "consequence",
     "heading_jump": "consequence",
     "post_event_obstruction": "consequence",
+    "track_disruption_at_contact": "consequence",
     "image_box_overlap": "supporting",
 }
 ContributionOutcome = Literal["ONE_CONTRIBUTOR", "MULTIPLE_CONTRIBUTORS", "NO_SUPPORTED_CONTRIBUTOR", "UNDETERMINED"]
@@ -38,7 +39,7 @@ ContributionRule = Literal[
 ]
 UnresolvedKind = Literal["unavailable_frames", "interpolated_frames", "reviewer_track", "mirrored_coordinates", "non_metric_calibration"]
 ReviewAction = Literal["confirm", "reject", "modify"]
-NOT_A_VIOLATION_FINDING = "No approved agency rule source; this is an observed action, not a violation finding."
+NOT_A_VIOLATION_FINDING: Final = "No approved agency rule source; this is an observed action, not a violation finding."
 
 
 class IncidentError(ReconstructionError):

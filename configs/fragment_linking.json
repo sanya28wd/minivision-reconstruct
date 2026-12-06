@@ -1,0 +1,11 @@
+{
+  "schema_version": "1.0",
+  "config_id": "appearance-fragment-proposals-001",
+  "maximum_gap_frames": 15,
+  "maximum_endpoint_distance_diagonals": 0.75,
+  "maximum_size_ratio": 1.5,
+  "minimum_appearance_similarity": 0.6,
+  "minimum_match_margin": 0.15,
+  "minimum_fragment_observations": 3,
+  "interpolation_max_gap_frames": 5
+}

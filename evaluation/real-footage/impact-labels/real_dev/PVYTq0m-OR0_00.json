@@ -1,0 +1,91 @@
+{
+  "schema_version": "1.0",
+  "clip_id": "PVYTq0m-OR0_00",
+  "split": "real_dev",
+  "collision_type": "rear-end",
+  "impact_frame": 192,
+  "frame_rate": 23.665117875089344,
+  "keyframes": [
+    145,
+    157,
+    168,
+    180,
+    192
+  ],
+  "road_users": [
+    {
+      "role": "A",
+      "boxes": {
+        "145": [
+          629.721435546875,
+          552.043212890625,
+          678.212890625,
+          582.616943359375
+        ],
+        "157": [
+          630.9805908203125,
+          550.345458984375,
+          678.9759521484375,
+          581.4530029296875
+        ],
+        "168": [
+          632.3602294921875,
+          549.1078491210938,
+          680.5809326171875,
+          580.3367309570312
+        ],
+        "180": [
+          636.4019775390625,
+          546.221923828125,
+          684.0194091796875,
+          577.94580078125
+        ],
+        "192": [
+          630.0,
+          546.0,
+          676.0,
+          580.0
+        ]
+      }
+    },
+    {
+      "role": "B",
+      "boxes": {
+        "145": [
+          491.83502197265625,
+          616.9595336914062,
+          535.8831176757812,
+          654.0590209960938
+        ],
+        "157": [
+          486.0,
+          606.0,
+          535.0,
+          636.0
+        ],
+        "168": [
+          518.0205078125,
+          574.476318359375,
+          559.62451171875,
+          614.554931640625
+        ],
+        "180": [
+          532.0,
+          565.0,
+          593.0,
+          604.0
+        ],
+        "192": [
+          594.0,
+          551.0,
+          645.0,
+          587.0
+        ]
+      }
+    }
+  ],
+  "annotator": "assisted-pseudo-labels",
+  "status": "draft",
+  "notes": "ai-impact-review-001: AI visual review by Codex (AI visual review); not human-verified. The upper light-colored car is ahead of the initial struck participant. Manually estimated the approaching car when missed by the detector and split the merged collision box at the final keyframe. Night glare and overlapping bodies require confirmation at impact. Decisions and uncertainty: evaluation/real-footage/ai-impact-review-001.json.",
+  "source_video_sha256": "11587fa86c8a6415a74fdc18234148f0135e6d19437f6906beb2838c542c3fff"
+}

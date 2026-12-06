@@ -1,0 +1,174 @@
+{
+  "schema_version": "1.0",
+  "name": "crash-alert-p04-08",
+  "adopted": "P04-08, 2026-12-06 (outputs/accuracy-improvement/phase-4-008/RESULTS.md); evaluation results.json sha256 c07dfd79430d54171cd8f4f5655f1b16c809e15244bcf61fcaed231ccfaa713f",
+  "plan_sha256": "207e49a34c37342a43c98139361c8486830378135a2d465f6529ce27c2095932",
+  "output_rule": "Every confirmed candidate is a collision_candidate PROPOSAL for officer review. It is never a finding, never fault and never a confirmed crash.",
+  "alert_model": {
+    "name": "A6 (MViT-V2-S fine-tuned, pilot 005)",
+    "weights_path": "models/a6-finetune-mvit-p005.pt",
+    "weights_sha256": "e5b25b0dd5e552baebb1171c24b9c6284ba0d219dc5ebaacb1ed85c65a393938",
+    "window_seconds": 2.0,
+    "window_frames": 16,
+    "stride_seconds": 0.5,
+    "crop_side": 224,
+    "normalisation": {
+      "mean": [
+        0.45,
+        0.45,
+        0.45
+      ],
+      "std": [
+        0.225,
+        0.225,
+        0.225
+      ]
+    }
+  },
+  "crop_proposals": {
+    "weights_path": "models/yolov8n.pt",
+    "weights_sha256": "f59b3d833e2ff32e194b5bb8e08d211dc7c5bdf144b90d2c8412c47ccfc83b36",
+    "inference_image_size": 1280,
+    "confidence_threshold": 0.15,
+    "classes": [
+      2,
+      3,
+      5,
+      7
+    ]
+  },
+  "stage1_threshold": 0.823,
+  "tracking": {
+    "weights_path": "models/yolov8x.pt",
+    "weights_sha256": "3df4ada6b4dad6d657868f2fdf7faecfb34dcfccf3a25c4b82079064718524c8",
+    "tracker_configuration": "configs/botsort_crash_window.json",
+    "inference_image_size": 1280,
+    "confidence_threshold": 0.05,
+    "classes": [
+      1,
+      2,
+      3,
+      5,
+      7
+    ],
+    "before_seconds": 4.0,
+    "after_seconds": 5.0
+  },
+  "verifier": {
+    "feature_names": [
+      "n_relevant",
+      "max_pair_iou",
+      "min_pair_gap",
+      "max_decel",
+      "n_stopped_after",
+      "max_turn",
+      "max_shape_change",
+      "vanished",
+      "coverage",
+      "peak",
+      "run_len",
+      "before_mean",
+      "before_max",
+      "after_mean",
+      "after_max",
+      "hot_crops",
+      "hot_pair_frac",
+      "hot_single_frac",
+      "hot_tile_frac",
+      "top_iou_1s",
+      "top_iou_2s",
+      "rise"
+    ],
+    "weights": [
+      -0.1775827607678303,
+      -0.08434770430253291,
+      0.019955697887210657,
+      -0.09750259901702767,
+      0.1500654646556683,
+      0.12791615015575822,
+      0.17169933333088844,
+      0.06336725053890982,
+      -0.5792111697662137,
+      0.2317163017803982,
+      0.30381012852275635,
+      0.08776790924590841,
+      0.000377114114768797,
+      0.14224717089117073,
+      0.09795734630153437,
+      0.3042709560057599,
+      0.025352126421431514,
+      0.009145974298348606,
+      -0.027820106299513685,
+      -0.01571613138892287,
+      0.04544531767088729,
+      0.03546766357988965
+    ],
+    "bias": -0.12310388922269418,
+    "mu": [
+      17.46896551724138,
+      0.7689712085862905,
+      0.9682563058089776,
+      0.7688467907994491,
+      0.19310344827586207,
+      44.52436388313449,
+      0.28196459573963945,
+      1.5241379310344827,
+      0.8582244142414373,
+      0.97303741800374,
+      3.213793103448276,
+      0.09168475905464991,
+      0.22670834391708547,
+      0.45336906617652023,
+      0.6387598321171967,
+      2.0482758620689654,
+      0.35931034482758617,
+      0.014942528735632184,
+      0.6257471264367817,
+      0.4123029941129928,
+      0.23870460604879531,
+      0.8533445944896101
+    ],
+    "sd": [
+      15.072723643748295,
+      0.3454197834108286,
+      2.7241161689845312,
+      0.3756601346976944,
+      0.4593341256647376,
+      53.496103825792,
+      0.26092127285240946,
+      2.0002863541973475,
+      0.18092866475817224,
+      0.04735482978875012,
+      2.578924076219199,
+      0.16841105919019975,
+      0.3600399496347487,
+      0.4072208108711158,
+      0.4563669028988135,
+      1.3459068453657805,
+      0.38125159317619317,
+      0.09965027265146317,
+      0.38019040284017985,
+      0.3919839113927591,
+      0.33976813479467843,
+      0.18387026603996998
+    ],
+    "l2": 0.1,
+    "threshold": 0.3704,
+    "frozen_source": "outputs/accuracy-improvement/phase-4-007/frozen/results.json (sha256 d7ed07e9e3743e80332c9078f5fdb6d469e6ab81fc12d5755283aa08bb3a592e); threshold from the P04-08 rule"
+  },
+  "measured": {
+    "brno_fresh_traffic_false_alerts_per_hour": 1.44,
+    "brno_95ci": [
+      0.98,
+      2.05
+    ],
+    "brno_hours": 21.46,
+    "dev_crash_clips_on_time_early_missed": [
+      29,
+      7,
+      4
+    ],
+    "scope": "highway traffic for the false-alert rate; junction false-alert rates are not measured"
+  },
+  "device": "mps"
+}

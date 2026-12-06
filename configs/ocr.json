@@ -1,0 +1,16 @@
+{
+  "schema_version": "1.0",
+  "config_id": "ocr-road-context-001",
+  "executable": "tesseract",
+  "languages": ["eng", "ara"],
+  "sample_interval_seconds": 1.0,
+  "resize_factor": 1.0,
+  "minimum_confidence": 0.5,
+  "minimum_support_frames": 2,
+  "voting_window_seconds": 10.0,
+  "timestamp_tolerance_seconds": 2.0,
+  "timeout_seconds": 60.0,
+  "regions": [
+    {"region_id": "road-context", "purpose": "road_context", "bounds": [0.0, 0.0, 1.0, 1.0], "page_segmentation_mode": 11}
+  ]
+}

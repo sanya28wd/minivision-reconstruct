@@ -1,0 +1,133 @@
+{
+  "schema_version": "1.0",
+  "clip_id": "hSt-aJwZqsY_2_00",
+  "split": "real_dev",
+  "collision_type": "head-on",
+  "impact_frame": 81,
+  "frame_rate": 30.000001401869223,
+  "keyframes": [
+    21,
+    36,
+    51,
+    66,
+    81,
+    96,
+    111,
+    126,
+    141
+  ],
+  "road_users": [
+    {
+      "role": "A",
+      "boxes": {
+        "21": null,
+        "36": null,
+        "51": [
+          489.0221252441406,
+          593.699462890625,
+          546.3914794921875,
+          639.141845703125
+        ],
+        "66": [
+          610.7275390625,
+          504.66204833984375,
+          662.806640625,
+          537.1304321289062
+        ],
+        "81": [
+          721.9449462890625,
+          428.42901611328125,
+          769.4044189453125,
+          455.2098388671875
+        ],
+        "96": [
+          795.0,
+          408.0,
+          845.0,
+          450.0
+        ],
+        "111": [
+          849.0,
+          389.0,
+          896.0,
+          436.0
+        ],
+        "126": [
+          901.0,
+          391.0,
+          943.0,
+          437.0
+        ],
+        "141": [
+          928.0,
+          389.0,
+          980.0,
+          431.0
+        ]
+      }
+    },
+    {
+      "role": "B",
+      "boxes": {
+        "21": [
+          738.5186767578125,
+          341.7350769042969,
+          768.3551025390625,
+          372.0995788574219
+        ],
+        "36": [
+          731.5462646484375,
+          356.30328369140625,
+          757.4085693359375,
+          384.25048828125
+        ],
+        "51": [
+          735.0,
+          370.0,
+          759.0,
+          410.0
+        ],
+        "66": [
+          731.5152587890625,
+          389.25262451171875,
+          754.5299072265625,
+          421.07781982421875
+        ],
+        "81": [
+          738.40185546875,
+          408.11834716796875,
+          769.450927734375,
+          432.48736572265625
+        ],
+        "96": [
+          773.0,
+          407.0,
+          815.0,
+          445.0
+        ],
+        "111": [
+          815.0,
+          381.0,
+          850.0,
+          436.0
+        ],
+        "126": [
+          812.0,
+          371.0,
+          868.0,
+          422.0
+        ],
+        "141": [
+          816.0,
+          365.0,
+          876.0,
+          411.0
+        ]
+      }
+    }
+  ],
+  "annotator": "Codex (AI visual review)",
+  "status": "draft",
+  "notes": "ai-impact-review-001: AI visual review by Codex (AI visual review); not human-verified. Replaced unrelated pedestrians and post-impact debris proposals. Post-impact identities and boxes are uncertain because both participants rotate and overlap; source-frame crops were inspected. These estimates require independent confirmation. Decisions and uncertainty: evaluation/real-footage/ai-impact-review-001.json.",
+  "source_video_sha256": "192366df30cb9d00ed5ded52a02929974d784fd5d4466ab5495e76fe5caef750"
+}

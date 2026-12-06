@@ -33,6 +33,10 @@ class MotionContext:
     unit: DistanceUnit
     right_handed: bool
     created_by: str
+    # P05-05: source-time window around a known contact (officer-given or alert-model crash time). Inside it a stop
+    # cannot be resolved from contact-point displacement (an impact jolt is about one position uncertainty), so
+    # frames there are never labelled "stopped" and no stop/start event is proposed there.
+    contact_window: tuple[float, float] | None = None
 
 
 def segment_confidence(points: tuple[SmoothedPoint, ...]) -> EventConfidence:
@@ -108,10 +112,17 @@ def analyze_segment(points: tuple[SmoothedPoint, ...], calibration: CalibrationD
         events.append(event)
         turning[first:last + 1] = True
     heading_map: dict[int, tuple[float, float] | None] = {}
+    window = context.contact_window
+    in_contact = (lambda time: window[0] <= time <= window[1]) if window is not None else (lambda time: False)
     for index, point in enumerate(points):
         heading = None if stopped[index] else headings[index]
         heading_map[point.source_frame] = None if heading is None else (_wrap(heading[0]), heading[1])
-        states[point.source_frame] = "stopped" if stopped[index] else "turning" if turning[index] else "moving" if heading is not None else "unknown"
+        if stopped[index] and in_contact(point.source_time):
+            states[point.source_frame] = "unknown"      # stop not resolvable through the contact
+        else:
+            states[point.source_frame] = "stopped" if stopped[index] else "turning" if turning[index] else "moving" if heading is not None else "unknown"
+    if window is not None:
+        events = [event for event in events if not (event.event_type in ("stop", "start") and in_contact(event.peak_time))]
     return SegmentMotion(heading_map, states, tuple(events))
 
 

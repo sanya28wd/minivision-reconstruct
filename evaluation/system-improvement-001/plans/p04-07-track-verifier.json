@@ -1,0 +1,53 @@
+{
+  "format": "minivision.p04-pilot-plan/2",
+  "run_id": "P04-07: two-stage alerting with track evidence (A6 candidates + track-and-score verifier)",
+  "declared_on": "2026-12-05, after P04-06 (not adopted) and before any tracking, feature extraction or fitting for this run; no dev / aicity_traffic / eval_traffic outcome has been read for P04-07",
+  "question": "Does adding what the tracks show around each A6 candidate (two vehicles meeting, a sudden stop, a vehicle left stationary, a sharp turn, a box that changes shape or vanishes) cut long-run false alerts below A6's level while keeping A6's timing and miss count?",
+  "motivation": "P04-06 showed that A6's own score pattern cannot separate crashes from AI City false alarms (19.6/h). Its write-up named track evidence as the missing information.",
+  "stage_1_candidates": {
+    "model": "A6 (finetune-mvit-p005/best.pt, SHA-256 e5b25b0d...3938), unchanged; 0.5 s window stride, window score = max crop probability",
+    "candidate_threshold": "tau_c = 0.823, the stage-1 threshold already frozen by P04-06 on select only (unchanged; not re-selected)",
+    "grouping": "as P04-06: consecutive windows >= tau_c on one source form one candidate; candidate time t = centre of its first window",
+    "hot_box": "the highest-scoring crop box of the candidate's peak window, as P04-06; the search region is that box enlarged by 25% on each side"
+  },
+  "tracking": {
+    "what": "for every stage-1 candidate on every split, decode source frames in [t-4 s, t+5 s] (clipped to the source) and track them",
+    "detector": "Ultralytics YOLOv8x (the adopted P03-06d crash-window detector), image size 1280, confidence 0.05, COCO vehicle classes bicycle/car/motorcycle/bus/truck, every native frame",
+    "tracker": "Ultralytics BoT-SORT with configs/botsort_crash_window.json values (no ReID, no camera-motion compensation)",
+    "blindness": "the tracking job receives only source, split, candidate time and hot box; impact times are not given to it",
+    "compute": "BITS Sharanga GPU job; raw tracks copied to the Mac; features computed on the Mac"
+  },
+  "track_features": {
+    "units": "image positions are box bottom-centres; distances and speeds are divided by the track's median box height in the interval (image-space, non-metric); speed = median per-frame displacement x fps over the interval",
+    "relevant_tracks": "tracks whose bottom-centre lies in the search region in at least one frame of [t-1, t+2] s",
+    "moving_before": "a relevant track with speed >= 0.5 box heights/s over [t-2, t] s (at least 5 frames)",
+    "features": [
+      "n_relevant: number of relevant tracks",
+      "max_pair_iou: largest box IoU between two different relevant tracks in any frame of [t-1, t+2] s",
+      "min_pair_gap: smallest bottom-centre distance between two different relevant tracks in [t-1, t+2] s, divided by their mean box height (capped at 10; 10 when fewer than two tracks)",
+      "max_decel: largest (speed before - speed over [t+0.5, t+2.5] s) / speed before over moving_before tracks (0 when none; tracks without frames after count as 0)",
+      "n_stopped_after: moving_before tracks whose speed over [t+2, t+5] s is below 0.15 box heights/s (needs at least 10 frames)",
+      "max_turn: largest angle (degrees) between mean motion direction over [t-2, t] and over [t+0.5, t+2.5] for moving_before tracks still moving at >= 0.3 box heights/s after",
+      "max_shape_change: largest |log(aspect ratio after / aspect ratio before)| over the same two intervals",
+      "vanished: number of moving_before tracks whose last frame falls in [t, t+2] s while their last box is more than 5% of the image width/height from every edge",
+      "coverage: fraction of [t-4, t+5] s that the source covers"
+    ],
+    "plus": "the 13 A6 score-pattern features of P04-06, computed exactly as there"
+  },
+  "verifier": {
+    "model": "L2 logistic regression on the 22 standardised features (9 track + 13 score), L2 chosen from {0.01,0.1,1,10,100} by grouped cross-validation (one fold per crash clip, UA sequence and AI City camera group), as P04-06",
+    "training_data": "stage-1 candidates on select and on dense aicity_select (the P04-06 training sources); labels as P04-06: 1 = t within [impact-1, impact+2] s of a select crash clip; 0 = any candidate on UA or AI City, or on a crash clip before impact-1 s; later candidates ignored",
+    "verifier_threshold": "the highest threshold at which out-of-fold select crash clips lose at most 1 on-time or early detection compared with stage 1 alone (P04-06 rule)",
+    "notification_delay": "the verifier needs frames up to t+5 s, so a confirmed alert is delivered 5 s after the candidate; the reported alert time stays t"
+  },
+  "evaluation": "identical to P04-06, run once on the frozen verifier: 40 dev clips (hit/early/late/miss, no-detector subgroup), UA eval traffic (8.7 min), AI City long false-alarm set aicity_traffic (19 videos, 4.70 h) with exact Poisson 95% intervals. Also reported, descriptive only: a track-features-only verifier fitted the same way, and the equal-miss curve (verifier threshold swept on dev).",
+  "decision_rule": "P04-07 replaces A6 alone only if all hold: dev misses <= 7, dev on-time hits >= 25, and the upper end of its AI City 95% interval is below 14.97 per hour (A6's lower end). Otherwise A6 alone stays. The officer target of about 1 alert per camera-hour is reported against, not used as the rule.",
+  "product_use_if_adopted": "the reconstruction build gains an alert-model contact proposal: confirmed candidates become collision_candidate proposals with producer, source time, hot box, the evidence features and review status 'proposal'. If not adopted, nothing in the product changes.",
+  "limitations": [
+    "aicity_traffic and dev have been used for earlier decisions (A6 in pilot 005, P04-06); no P04-07 setting is chosen on them, but a third decision on the same sets is optimistic. Confirmation comes only from the sealed Phase 8 runs (real_test, CityFlow S03/S06 negatives).",
+    "training has 145 labelled candidates in P04-06 (64 positive), including 45 on aicity_select; 22 features on that is small, which is why only one regularised linear model is declared",
+    "image-space speeds depend on perspective and distance; dividing by box height reduces but does not remove this",
+    "tracks are from a general detector; overturned or crushed vehicles may be missed, which hides exactly the stop/vanish evidence"
+  ],
+  "sealed": "real_test, reserved UA sequences, week8_heldout, CityFlow S03/S06/S05-c010 are not touched"
+}

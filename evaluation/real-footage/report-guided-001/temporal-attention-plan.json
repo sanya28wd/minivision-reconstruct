@@ -1,0 +1,8 @@
+{
+  "experiment": "tracker-accident-1-attention-002",
+  "basis": "Post-hoc development correction: confidence-first top-six selection crowded a low-confidence contact proposal out of the model context with medium-confidence proximity alerts.",
+  "intervention": "Prioritize all contact/overturn hypotheses before proximity. Keep multiple contact pairs; spread the remaining proximity suggestions at least 1.5 source seconds apart. Sample tracker context at suggested-window endpoints and center. Maximum six suggestions; retain full original video coverage at 12 fps.",
+  "scope": "Re-run all four original public development cases; preserve every first-pass response. Never select a different model response per clip to improve the score.",
+  "unchanged": ["owner-pinned model", "tracker-accident-1 prompt and output schema", "original detector/tracking runs", "no released impact labels in model input", "fault never assessed automatically"],
+  "adoption": "This correction does not establish held-out accuracy; report all four results, including continued misses, and retain human review."
+}

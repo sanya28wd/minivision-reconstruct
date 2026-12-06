@@ -1,0 +1,92 @@
+{
+  "format": "minivision.p03-plan/1",
+  "run_id": "P03-06d: crash-window detection and track start (stronger detector / higher resolution / lower track-start threshold, only in the seconds around the crash)",
+  "declared_on": "2026-12-04, after P03-06a stopped at development (tracker covers 19-29% of crash participants' frames) and before any crash-window detection cache or tracker grid has been computed",
+  "question": "In the seconds around a known crash, can a stronger or higher-resolution detector and a lower track-start threshold get crash vehicles tracked through the impact far more often than the current YOLOv8n@640 + BoT-SORT (fuse_score off)?",
+  "product_use": "the case already has a crash time (officer-given or localised by the alert model); the crash-window setting runs only on that window (default impact -5 s .. +5 s in the product; the scored synthetic window is impact -3 s .. +2 s as in P03-05); outside the window the app detector is unchanged",
+  "candidates": {
+    "detectors": [
+      "yolov8n@640 (baseline)",
+      "yolov8n@1280",
+      "yolo26n@1280",
+      "yolov8x@640",
+      "yolov8x@1280"
+    ],
+    "detector_cache": "confidence 0.05, supported road-user classes, Apple MPS device (scripts/phase_three_crash_detections.py)",
+    "tracker": "BoT-SORT fuse_score off (configs/botsort_p03_noreid_nofuse.json) with a grid over: detection floor {0.10, 0.05}, track_high_thresh {0.25, 0.15}, new_track_thresh {0.25, 0.15, 0.10}, track_low_thresh {0.10, 0.05} (low <= floor-compatible combinations only)",
+    "contact_pass": "P03-06a resolve_contacts with its amended parameters, as a secondary arm on top of the selected setting"
+  },
+  "development_selection": "week8_dev (15 clips) + p03_confirm (59 clips): the setting with the most participants kept across impact (P03-05a rule); ties broken by fewer wrong swaps, then lower compute. Selection and any change of the grid are recorded here before the evaluation clips are selected",
+  "evaluation_selection": {
+    "rule": "60 fresh ACCIDENT synthetic clips, 15 per collision type, uniform random with seed 20261204, excluding all 40 week8 clips, all 60 p03_confirm clips and type 'single'; registered as split p03_06_eval (development_allowed=true for this evaluation only); participants and impact frame by the P03-05d rule with its +-5 frame exclusion",
+    "run_once": "baseline and the selected setting (and the contact-pass arm) on the same clips"
+  },
+  "ordinary_traffic_check": "UA-DETRAC subset B (9 sequences, P03-06a amendment 1), first 750 frames of each (30 s, about a crash window), baseline vs selected setting: associated-box precision and IDF1 with the P03-02 scorer",
+  "decision_rule": "The selected crash-window setting is adopted as the P03-06 candidate if all hold on the evaluation clips: (1) participants kept across impact rise by at least 10 percentage points over the baseline; (2) one-sided exact McNemar p < 0.05; (3) wrong swaps rise by at most 2; and on UA subset B (4) associated-box precision falls by at most 5 points and IDF1 does not fall. The contact-pass arm is adopted on top only if it adds at least 3 more percentage points with no more wrong swaps and does not lower UA subset-B IDF1.",
+  "reported_only": [
+    "real_dev impact-region proxy (distinct IDs in the impact region, pre-impact IDs alive after) for baseline and selected setting",
+    "coverage, switches, clips with both kept",
+    "seconds per frame on the Mac (MPS) and CPU"
+  ],
+  "limitations": [
+    "synthetic CARLA crashes; real crashes only through the impact-region proxy",
+    "a 5x-larger detector costs about 0.2 s per frame at 1280 px on the Mac GPU; it is affordable only because it runs in the crash window",
+    "MPS and CPU inference can differ slightly; the evaluation uses MPS for all arms"
+  ],
+  "development_selection_result": {
+    "recorded": "2026-12-04, after the full development grid (5 detectors x 18 tracker settings on 74 clips / 148 participants) and before the evaluation clips are selected",
+    "baseline": "yolov8n@640, floor 0.10, high 0.25, new 0.25, low 0.10: 40/148 kept, 1 wrong swap, coverage 0.272 over 148 participants (reproduces P03-05d 34/118 + week8_dev 6/30)",
+    "best_per_detector": {
+      "yolov8n@640": "44/148",
+      "yolov8n@1280": "73/148",
+      "yolo26n@1280": "81/148",
+      "yolov8x@640": "108/148 (2 wrong swaps)",
+      "yolov8x@1280": "118/148 (0 wrong swaps, coverage 0.816)"
+    },
+    "selected": {
+      "detector": "yolov8x@1280",
+      "floor": 0.05,
+      "track_high_thresh": 0.15,
+      "new_track_thresh": 0.15,
+      "track_low_thresh": 0.05,
+      "tie_break": "new_track_thresh 0.15 and 0.10 tie (118, 0 swaps); 0.15 chosen as the more conservative"
+    },
+    "contact_arm": "contact pass on the selected setting: 117/148 (-1); it is still run as the declared secondary arm",
+    "compute": "about 0.2 s per frame on the Mac GPU (MPS) at 1280 px; a 10 s window at 25 fps is about 50 s",
+    "evaluation_selection_done": "evaluation/system-improvement-001/p03-06/selection.csv (60 clips, seed 20261204, 0 overlap with the 100 used clips), drawn after this record"
+  },
+  "evaluation_result": {
+    "run": "2026-12-04, once, on the 59 p03_06_eval clips (118 participants) and UA subset B (9 sequences x 750 frames); outputs under outputs/accuracy-improvement/phase-3-001/P03-06d/{eval-base,eval-sel,eval-paired.txt,ua-subset-b}",
+    "kept_across_impact": {
+      "baseline": "25/118 (21.2%)",
+      "selected": "102/118 (86.4%)",
+      "rise_pp": 65.3
+    },
+    "mcnemar_one_sided": {
+      "gained": 77,
+      "lost": 0,
+      "p": 6.62e-24
+    },
+    "wrong_swaps": {
+      "baseline": 2,
+      "selected": 3
+    },
+    "ua_subset_b": {
+      "baseline": {
+        "precision": 0.8527,
+        "recall": 0.9121,
+        "idf1": 0.8333,
+        "switches": 311
+      },
+      "selected": {
+        "precision": 0.8238,
+        "recall": 0.9571,
+        "idf1": 0.8535,
+        "switches": 117
+      }
+    },
+    "contact_arm": "102/118, 0 gained and 0 lost against the selected setting, 3 wrong swaps: adds 0 pp (needs >= 3): not adopted",
+    "decision": "ADOPTED: all four conditions hold (+65.3 pp >= 10; p < 0.05; swaps +1 <= 2; UA precision -2.9 points <= 5 and IDF1 +2.0). Product configs: configs/yolov8x_crash_window.json + configs/botsort_crash_window.json; contact pass off.",
+    "note": "20 of 5885 yolov8x frames logged an Ultralytics NMS time-limit warning (GPU shared with the UA job); with batch size 1 the limit is checked after the image's boxes are kept, so no boxes were dropped"
+  }
+}

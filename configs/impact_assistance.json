@@ -1,0 +1,17 @@
+{
+  "schema_version": "1.0",
+  "policy_id": "impact-assistance-001",
+  "minimum_detection_confidence": 0.5,
+  "minimum_appearance_similarity": 0.55,
+  "maximum_match_distance_diagonals": 1.0,
+  "minimum_match_margin": 0.12,
+  "maximum_box_size_ratio": 1.8,
+  "minimum_feature_points": 5,
+  "maximum_feature_points": 80,
+  "feature_quality": 0.01,
+  "feature_spacing_pixels": 3.0,
+  "maximum_forward_backward_error_pixels": 1.5,
+  "minimum_flow_inlier_fraction": 0.6,
+  "flow_window_pixels": 21,
+  "flow_pyramid_levels": 3
+}

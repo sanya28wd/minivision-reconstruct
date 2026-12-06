@@ -1,0 +1,42 @@
+{
+  "format": "minivision.p05-plan/1",
+  "run_id": "P05-07: automatic fallback to image coordinates when a calibration's projection is unstable for the footage",
+  "declared_on": "2026-12-05, before any simulation below was run. Prior look: one diagnostic on local development cases (scratchpad p0507/diag.py), which printed magnification ratios of track feet under each saved calibration; no Brno simulation, truth or threshold has been computed.",
+  "question": "Can a check that needs no ground truth (where the case's track feet fall relative to the calibration's control points and horizon) decide when a reviewer's road-plane calibration would misplace vehicles badly, so the build falls back to image coordinates and says so?",
+  "truth": {
+    "source": "BrnoCompSpeed (Sochor et al., IEEE T-ITS 2018, ieeexplore 8356199): the published 'system_dubska_optimal_calib' calibration of each view (vanishing points and principal point fitted with the surveyed distances), scaled to metres by the median ratio of surveyed to reconstructed distances over the view's distanceMeasurement pairs",
+    "check_of_truth": "each view's truth is scored on its own surveyed pairs (pair-ratio error); a view whose truth error exceeds 0.05 is excluded and reported",
+    "loader": "scripts/brno_gt.py safe unpickler only"
+  },
+  "simulation": {
+    "tracks": "P05-02b Brno extracts (YOLO + BoT-SORT bottom-centre feet, every 4th frame); views session0_* = development, sessions 1-6 (18 views) = evaluation",
+    "per_view": "200 simulated reviewer calibrations, numpy seed 7 + view index",
+    "clip": "the case footage is a random 120 s segment of the view's tracks; its feet are all observed bottom-centres in that segment",
+    "control_points": "4 feet drawn at random from the clip, redrawn until their convex hull covers at least 1% of the image and every triangle of three of them covers at least 0.1%; world coordinates from the truth",
+    "validation_points": "3 further feet drawn at random from the clip, truth world coordinates",
+    "reviewer_noise": "image positions + Gaussian noise with sigma drawn from {1, 2, 4} px; world positions + Gaussian noise with sigma drawn from {0.05, 0.2, 0.5} m",
+    "fit": "least-squares homography image -> world from the 4 noisy points (cv2.findHomography, method 0)",
+    "app_gate": "as the app: a calibration whose held-out validation error exceeds 1.0 m is refused and not counted"
+  },
+  "truth_label": "unreliable when the 90th percentile over the clip's feet of |H(p) - truth(p)| exceeds 2.0 m, or when any foot lies beyond H's horizon (opposite side from the control points)",
+  "rule_without_truth": {
+    "quantities": [
+      "beyond: fraction of clip feet on the other side of H's horizon from the control points",
+      "magnified(R): fraction of clip feet whose local magnification sqrt|det J_H(p)| exceeds R times the largest magnification at the control points",
+      "outside(R): fraction of clip feet farther outside the control-point hull than R times the hull's mean radius (distance from the hull boundary / mean radius)"
+    ],
+    "families": "fall back when beyond > 0 OR magnified(R) > q (family M), or when beyond > 0 OR outside(R) > q (family O)",
+    "grid": "R in {1.5, 2, 3, 4, 6, 8} for M and {0.25, 0.5, 1, 2, 3} for O; q in {0.01, 0.02, 0.05, 0.1, 0.2}",
+    "selection": "on development views only: the family and (R, q) with the largest recall(unreliable) - false-fallback rate(reliable); ties go to fewer fallbacks"
+  },
+  "evaluation": "run once on the 18 evaluation views with the selected rule, pooled over all simulated calibrations that pass the app gate, with per-view rows and Wilson 95% intervals",
+  "pass_rule": "the fallback is built into the product only if, on evaluation, recall of unreliable calibrations >= 0.85 and the false-fallback rate on reliable ones <= 0.20. Reported against the horizon-only rule (beyond > 0), which is the current quality check's idea.",
+  "product_if_passed": "the worker's build checks the selected calibration on the case's own observed track feet with the frozen rule. If it fires, the build uses an image-normalization calibration instead (non_metric, homography = diag(1/max(w,h)), corner control points, saved as its own calibration revision), and the result records geometry_fallback {from_revision, rule, beyond, measured fraction}. The app says 'Image coordinates · calibration unstable for this footage'. The reviewer's calibration is kept, never altered. A reviewer can still choose it explicitly; the fallback is a default, not a lock.",
+  "product_if_failed": "nothing changes in the build; the existing projection_horizon quality blocker stays the only check",
+  "limitations": [
+    "Brno views are highway cameras with long straight roads; intersection geometry is not tested",
+    "simulated reviewers pick points where vehicles drive; real reviewers pick lane markings, which spread differently",
+    "the 2.0 m / 90th-percentile threshold is a project choice (about half a lane), not a standard"
+  ],
+  "sealed": "CityFlow S03/S06/S05-c010, UA reserved, real_test and week8_heldout are not touched"
+}

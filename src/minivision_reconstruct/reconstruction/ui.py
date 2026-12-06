@@ -12,6 +12,7 @@ import streamlit as st
 from minivision_reconstruct.domain.errors import EvidenceError
 from minivision_reconstruct.incident.ui import render_incident_panel
 from minivision_reconstruct.movement.ui import render_movement_panel, seek_request
+from minivision_reconstruct.ocr.ui import render_ocr_panel
 from minivision_reconstruct.reconstruction.component import replay_component
 from minivision_reconstruct.reconstruction.export import export_reconstruction, export_snapshot
 from minivision_reconstruct.reconstruction.media import ReplayMediaConnector, ReplayMediaRegistryConnector
@@ -128,6 +129,7 @@ def run_reconstruction_app() -> None:
         frame_period = (frames[-1].source_time - frames[0].source_time) / (len(frames) - 1) if len(frames) > 1 else 1.0
         render_movement_panel(cases_root / case_id, run_id, frame_period)
         render_incident_panel(cases_root / case_id, run_id, frame_period, reviewer)
+        render_ocr_panel(cases_root, case_id, media.bundle.manifest.source_video_sha256)
         with st.expander("Presentation exports"):
             export_id = st.text_input("Export ID", value="presentation-001")
             snapshot_frame = int(st.number_input("Source frame included in export snapshot", min_value=0, max_value=media.bundle.manifest.source_frame_count - 1, step=1))

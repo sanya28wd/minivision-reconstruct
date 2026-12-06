@@ -1,0 +1,16 @@
+{
+  "schema_version": "1.0",
+  "config_id": "ocr-top-left-timestamp-001",
+  "executable": "tesseract",
+  "languages": ["eng"],
+  "sample_interval_seconds": 0.5,
+  "resize_factor": 2.0,
+  "minimum_confidence": 0.5,
+  "minimum_support_frames": 2,
+  "voting_window_seconds": 10.0,
+  "timestamp_tolerance_seconds": 2.0,
+  "timeout_seconds": 60.0,
+  "regions": [
+    {"region_id": "top-left-clock", "purpose": "timestamp", "bounds": [0.0, 0.0, 0.65, 0.08], "page_segmentation_mode": 7}
+  ]
+}

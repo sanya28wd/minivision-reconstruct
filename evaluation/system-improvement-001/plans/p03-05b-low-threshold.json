@@ -1,0 +1,20 @@
+{
+  "format": "minivision.p03-plan/1",
+  "run_id": "P03-05b: lower tracker start thresholds so low-confidence crash vehicles get tracks",
+  "declared_on": "2026-11-29, after P03-05a showed crash participants detected at IoU 0.77-0.89 but confidence 0.23-0.30, below the 0.25 track start threshold; before any low-threshold tracker run",
+  "question": "With track_high_thresh and new_track_thresh at 0.15 (low 0.10), are crash participants tracked through the impact, which tracker keeps them better, and what does it cost on ordinary traffic?",
+  "arms": {
+    "bytetrack": "configs/bytetrack_week3_frozen.json",
+    "botsort": "configs/botsort_p03_noreid.json",
+    "bytetrack_low": "configs/bytetrack_p03_low.json",
+    "botsort_low": "configs/botsort_p03_noreid_low.json"
+  },
+  "detector_config": "configs/yolov8n_tracking.json",
+  "crash_metrics": "as P03-05a (synthetic participants and real impact-region proxy), same clips and frames",
+  "traffic_metrics": "as P03-02 on the same 22 UA-DETRAC sequences (IDF1, switches, associated-box F1) for the two low arms",
+  "decision_rule": "A low arm is preferred over its 0.25 counterpart if synthetic participants kept across impact rise by >= 5 (of 30) and UA pooled IDF1 falls by no more than 1.0 point; between trackers, the P03-05a rule applies to the low arms. The app default changes only through the integration gate.",
+  "limitations": [
+    "30 synthetic participants",
+    "threshold values are chosen once from the P02-08 grid (0.15), not tuned"
+  ]
+}

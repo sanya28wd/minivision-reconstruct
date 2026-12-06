@@ -49,6 +49,8 @@ def analyze_incident(cases_root: Path, case_id: str, movement_run: str, config_p
     movement_manifest_path = movement_directory / "manifest.json"
     movement_hash = sha256_file(movement_manifest_path)
     movement = read_record(movement_manifest_path, MovementManifest)
+    if movement.calibration_mode != "metric":
+        raise IncidentError("Metric incident thresholds require measured metric calibration. Use scripts/analyze_image_incident.py with configs/incident_image.json for non-metric scenes.")
     for item in movement.artifacts:
         verify_hash(require_child(movement_directory / item.filename, movement_directory), item.sha256)
     reconstruction_directory = require_child(case_root / "analysis" / "reconstruction" / movement.reconstruction_run, case_root)

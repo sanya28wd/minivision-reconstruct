@@ -40,6 +40,8 @@ def road_geometry(calibration: CalibrationDocument) -> RoadGeometry:
     zones: dict[str, Polygon] = {}
     stop_lines: dict[str, LineString] = {}
     for feature in calibration.features:
+        if feature.kind in {"road_surface", "validity_zone"}:
+            continue
         points = tuple((x * factor, y * factor) for x, y in feature.world_points)
         if feature.kind == "stop_line":
             stop_lines[feature.feature_id] = LineString(points)

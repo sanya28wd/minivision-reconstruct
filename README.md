@@ -530,6 +530,22 @@ locked before tuning.
 
 ### Phase A: real-footage hardening (about 3 weeks)
 
+Current development diagnostics and their limits are in
+[`evaluation/real-footage/development-summary-001.md`](evaluation/real-footage/development-summary-001.md).
+The 40-clip comparison and baseline-only fragment ablation are complete. Twenty
+source-bound AI-labelled clips now serve as provisional development ground truth; their
+[evaluation report](evaluation/real-footage/provisional-ai-impact-comparison-001.md)
+separates AI-reference agreement from future independent human validation. Verified tracking accuracy
+is still unmeasured, and the 60 test videos remain sealed. Larger detector inputs did
+not consistently improve the continuity diagnostic, so production defaults are unchanged.
+The assisted label app selects A/B once, propagates their boxes and shows flagged
+frames for correction. Saved development drafts retain unchecked pseudo-labels;
+only clips with every A/B box explicitly checked become verified evaluation labels.
+Its launch arguments are documented in `scripts/label_impact_app.py`.
+`scripts/refine_tracks.py` creates auditable appearance-based fragment proposals in a new
+run. Non-metric scenes use `scripts/analyze_image_incident.py` and
+`configs/incident_image.json`; metre-based incident analysis rejects relative calibration.
+
 1. **Build the real evaluation set first.**
    - Done (2026-10-28): 100 real ACCIDENT clips, 40 development and 60
      test, selected and locked before any was processed. Development clips
@@ -581,8 +597,11 @@ Also in this phase, if time allows:
   candidates, and reviewer decisions.
 - A temporal safety report and PDF built from the reviewed records, with
   evidence, confidence, and limitations for every claim.
-- OCR road context (timestamps, route numbers, road signs), reusing the
-  earlier MiniVision OCR cleanup and UAE sign parsing, with temporal voting.
+- OCR road context is implemented with an explicit local English/Arabic Tesseract
+  connector, adapted MiniVision route parsing, source-linked readings and temporal
+  voting. Use `scripts/extract_ocr.py` and explicit camera-region configuration.
+  The reconstruction workspace and IncidentDesk reviewed reports/packages retain
+  OCR evidence and disagreements. Independent OCR accuracy evaluation remains open.
 - Privacy-redacted export, and one case package (annotated video,
   trajectory CSV, event JSON, PDF, manifest).
 - Acceptance: one unseen fixed-camera case runs from upload to a reviewed

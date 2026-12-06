@@ -50,16 +50,26 @@ registered with `development_allowed=false`.
 Per stage, on development clips during work and on test clips once at the end:
 
 - Detection: are the colliding vehicles detected around the impact?
-- Tracking: do both colliding vehicles keep their track IDs through the impact? (Hand-labelled boxes for 2 s either
-  side of impact on 20 development clips now and 20 test clips just before the single test run; see "Impact labels".)
+- Tracking: do both colliding vehicles keep their track IDs through the impact? (AI-labelled provisional reference
+  boxes for 2 s either side of impact on 20 development clips now; independent human validation is future work.
+  Human-checked boxes on 20 test clips are prepared just before the single test run; see "Impact labels".)
 - Incident: accident found within ±0.5 s; impact-time error; impact location against the labelled box
   (normalised image coordinates); collision type; false alarms per clip.
 
 ## Impact labels (track continuity)
 
-- **Who labels:** a person, in `scripts/label_impact_app.py`. The app suggests which detector boxes are the two
-  colliding road users; the suggestion is only a starting point and is often wrong after the impact. Saved labels
-  record the annotator's name and have status `verified`.
+- **Current development reference:** the 20 frozen AI-labelled clips in `impact-labels/ai-review-001/` are used as
+  **provisional ground truth**. Their AI attribution, original draft status, uncertainty and hash-bound review
+  receipts remain intact. `scripts/score_ai_impact_review.py` scores cached tracking outputs against these labels;
+  results are in `provisional-ai-impact-comparison-001.json` and its human-readable Markdown report. These are
+  AI-reference agreement measurements, not independently verified accuracy. Uncertain decisions are retained in
+  the primary scores and an unflagged-only sensitivity summary; null boxes are not treated as confirmed absence.
+- **Future human validation:** Sanya or another independent reviewer checks every role at every predefined
+  keyframe in `scripts/label_impact_app.py`, prioritising the 67 uncertain decisions. The app suggests detector
+  boxes and propagates reviewer-selected A/B seeds; these can be wrong after impact. Checking only flagged frames
+  does not independently validate all labels. Status `verified` still requires a full explicit human check, and
+  per-frame review receipts retain the actual reviewers' names. Corrected labels are versioned separately and
+  scored by `scripts/score_impact_review.py`; the provisional AI reference remains reproducible.
 - **Which clips:** development labels cover the first 4 clips of each collision type in selection order (20 clips,
   fixed before any clip was viewed). Test labels cover the same number per type, made only after the configuration
   is frozen and immediately before the single test run, and are never used to choose a setting.

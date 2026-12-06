@@ -10,10 +10,13 @@ from tempfile import TemporaryDirectory
 
 import cv2
 import numpy as np
+from shapely.geometry import Polygon
 from numpy import uint8
 from numpy.typing import NDArray
 
 from minivision_reconstruct.domain.errors import CalibrationError
+from minivision_reconstruct.evidence.integrity import sha256_file
+from minivision_reconstruct.reconstruction.quality_models import CalibrationReview
 from minivision_reconstruct.domain.models import (
     CalibrationDocument,
     CalibrationMode,
@@ -31,6 +34,8 @@ ROAD_FEATURE_COLORS: dict[str, tuple[int, int, int]] = {
     "stop_line": (0, 80, 255),
     "crossing": (255, 180, 0),
     "monitored_zone": (220, 40, 220),
+    "road_surface": (140, 160, 190),
+    "validity_zone": (0, 180, 255),
 }
 
 
@@ -64,6 +69,8 @@ def parse_road_feature(
     feature_id: str, name: str, kind: RoadFeatureKind, points_text: str
 ) -> RoadFeature:
     """Parse image pixel vertices for one lane, marking, crossing, or zone."""
+    if kind not in ROAD_FEATURE_COLORS:
+        raise CalibrationError(f"Unsupported road feature kind '{kind}'.")
     normalized_id = feature_id.strip()
     normalized_name = name.strip()
     if not normalized_id or not normalized_name:
@@ -88,6 +95,8 @@ def parse_road_feature(
         raise CalibrationError(f"A {kind.replace('_', ' ')} needs at least {minimum_points} image points.")
     if kind == "stop_line" and len(points) != 2:
         raise CalibrationError("A stop line needs exactly two image points.")
+    if kind != "stop_line" and (not Polygon(points).is_valid or Polygon(points).area <= 0):
+        raise CalibrationError(f"Feature '{normalized_name}' must be a non-intersecting polygon with positive area.")
     return RoadFeature(normalized_id, normalized_name, kind, tuple(points), ())
 
 
@@ -127,6 +136,12 @@ def build_calibration(
         raise CalibrationError("Control image coordinates must be unique.")
     if len({(point.world_x, point.world_y) for point in control_points}) != len(control_points):
         raise CalibrationError("Control world coordinates must be unique.")
+    if {(point.image_x, point.image_y) for point in control_points}.intersection(
+        (point.image_x, point.image_y) for point in validation_points
+    ) or {(point.world_x, point.world_y) for point in control_points}.intersection(
+        (point.world_x, point.world_y) for point in validation_points
+    ):
+        raise CalibrationError("Held-out validation points must be independent of the fitting points.")
     control_image = np.asarray([(point.image_x, point.image_y) for point in control_points], dtype=np.float64)
     control_world = np.asarray([(point.world_x, point.world_y) for point in control_points], dtype=np.float64)
     if np.linalg.matrix_rank(control_image - control_image.mean(axis=0)) < 2:
@@ -256,6 +271,32 @@ def save_calibration_revision(
         if not cv2.imwrite(str(overlay_path), render_road_overlay(source_frame, stored_document)):
             raise CalibrationError(f"OpenCV could not write calibration overlay '{overlay_path}'.")
         temporary_directory.rename(destination)
+    return destination
+
+
+def save_assessed_calibration(case_directory: Path, calibration: CalibrationDocument, source_frame: NDArray[uint8], review: CalibrationReview, revision_id: str) -> Path:
+    """Atomically publish a job-bound calibration and its measurement provenance; identical recovery reuses it."""
+    if not revision_id.startswith("revision-job-") or not revision_id.removeprefix("revision-job-").isalnum():
+        raise CalibrationError("An assessed calibration requires a job-bound revision identifier.")
+    root = case_directory / "analysis/calibration"
+    root.mkdir(parents=True, exist_ok=True)
+    destination = root / revision_id
+    document = replace(calibration, calibration_id=revision_id)
+    if destination.exists():
+        stored = json.loads((destination / "calibration.json").read_bytes())
+        expected = json.loads(json.dumps(asdict(document)))
+        recorded = CalibrationReview.model_validate_json((destination / "quality_review.json").read_bytes())
+        if stored != expected or recorded != review.model_copy(update={"calibration_sha256":sha256_file(destination / "calibration.json")}):
+            raise CalibrationError("The existing calibration job output does not match this request.")
+        return destination
+    with TemporaryDirectory(prefix=".calibration-", dir=root) as temporary:
+        staged = Path(temporary)
+        (staged / "calibration.json").write_text(json.dumps(asdict(document), sort_keys=True, indent=2) + "\n")
+        bound = review.model_copy(update={"calibration_sha256":sha256_file(staged / "calibration.json")})
+        (staged / "quality_review.json").write_text(bound.model_dump_json(indent=2) + "\n")
+        if not cv2.imwrite(str(staged / "road_overlay.png"), render_road_overlay(source_frame, document)):
+            raise CalibrationError("Could not write the assessed calibration overlay.")
+        staged.rename(destination)
     return destination
 
 

@@ -1,0 +1,227 @@
+{
+  "schema_version": "1.0",
+  "case_id": "case-d65fbedd97085444bd23587e92146bfc",
+  "clip_id": "oAYCNrUXNow_00",
+  "tracking_run": "tracks-e8e0475c305840fdb6fefdb907d67bd6",
+  "source_video_sha256": "d55bfa7d0bd26f1fe03bf0b1b46a075fcd3e8358510b8650f10551d1bc9c6330",
+  "reviewer": "Codex \u00b7 AI-assisted development refinement; not human verified",
+  "geometry_basis": "Assumed rectangular foreground crossing with straight edges and evenly spaced stripes. Aspect ratio is illustrative; no surveyed distances, camera intrinsics, lens correction or independent physical validation. Held-out stripe points check consistency with this assumption only.",
+  "control_points": [
+    [
+      257,
+      470,
+      0,
+      3
+    ],
+    [
+      735,
+      385,
+      10,
+      3
+    ],
+    [
+      905,
+      460,
+      10,
+      0
+    ],
+    [
+      363,
+      555,
+      0,
+      0
+    ]
+  ],
+  "validation_points": [
+    [
+      417,
+      443,
+      3.3333333333333335,
+      3
+    ],
+    [
+      542,
+      526,
+      3.3333333333333335,
+      0
+    ],
+    [
+      576,
+      414,
+      6.666666666666667,
+      3
+    ],
+    [
+      715,
+      496,
+      6.666666666666667,
+      0
+    ]
+  ],
+  "validation_tolerance": 0.35,
+  "road_features": [
+    {
+      "feature_id": "visible-road",
+      "name": "Visible junction road surface \u00b7 AI estimate",
+      "kind": "road_surface",
+      "image_points": [
+        [
+          0,
+          170
+        ],
+        [
+          260,
+          200
+        ],
+        [
+          460,
+          229
+        ],
+        [
+          1000,
+          177
+        ],
+        [
+          1279,
+          145
+        ],
+        [
+          1279,
+          285
+        ],
+        [
+          926,
+          405
+        ],
+        [
+          1279,
+          641
+        ],
+        [
+          1279,
+          719
+        ],
+        [
+          0,
+          719
+        ]
+      ]
+    },
+    {
+      "feature_id": "visible-plane",
+      "name": "Illustrative projection area \u00b7 unmeasured",
+      "kind": "validity_zone",
+      "image_points": [
+        [
+          0,
+          170
+        ],
+        [
+          1279,
+          145
+        ],
+        [
+          1279,
+          719
+        ],
+        [
+          0,
+          719
+        ]
+      ]
+    },
+    {
+      "feature_id": "near-crossing",
+      "name": "Foreground pedestrian crossing",
+      "kind": "crossing",
+      "image_points": [
+        [
+          0,
+          514
+        ],
+        [
+          747,
+          385
+        ],
+        [
+          914,
+          464
+        ],
+        [
+          0,
+          633
+        ]
+      ]
+    },
+    {
+      "feature_id": "far-crossing",
+      "name": "Opposite pedestrian crossing",
+      "kind": "crossing",
+      "image_points": [
+        [
+          0,
+          259
+        ],
+        [
+          417,
+          209
+        ],
+        [
+          468,
+          248
+        ],
+        [
+          0,
+          304
+        ]
+      ]
+    },
+    {
+      "feature_id": "lane-separator",
+      "name": "Visible approach lane separator",
+      "kind": "stop_line",
+      "image_points": [
+        [
+          760,
+          284
+        ],
+        [
+          1279,
+          235
+        ]
+      ]
+    }
+  ],
+  "participants": {
+    "43": "Blue wagon \u00b7 turning approach",
+    "71": "Dark sedan \u00b7 crossing approach"
+  },
+  "contact_frame": 94,
+  "marker_frames": [
+    63,
+    94,
+    125
+  ],
+  "track_repair": {
+    "primary_track": 43,
+    "duplicate_track": 28,
+    "prefer_duplicate_through_frame": 39,
+    "gaps": [
+      {
+        "track_id": 43,
+        "start_frame": 40,
+        "end_frame": 40
+      },
+      {
+        "track_id": 71,
+        "start_frame": 57,
+        "end_frame": 57
+      }
+    ]
+  },
+  "limitations": [
+    "Development demonstration only; AI-assisted identity merge and two one-frame interpolations require independent human review.",
+    "The original full-scene tracking run and reconstruction remain preserved. All tracks remain accessible in the replay.",
+    "The provisional evaluation reference and cached benchmark scores are not altered by these demonstration-specific corrections."
+  ]
+}

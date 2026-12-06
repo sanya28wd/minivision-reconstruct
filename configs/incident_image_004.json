@@ -1,0 +1,21 @@
+{
+  "schema_version": "1.0",
+  "config_id": "incident-image-development-004",
+  "distance_basis": "pair_mean_source_box_height",
+  "contact_distance_heights": 1.0,
+  "near_miss_distance_heights": 1.5,
+  "minimum_approach_change_heights": 0.25,
+  "minimum_detection_confidence": 0.25,
+  "pre_window_seconds": 2.0,
+  "post_window_seconds": 2.0,
+  "minimum_stationary_seconds": 0.5,
+  "maximum_stationary_extent_heights": 0.2,
+  "minimum_heading_path_heights": 0.5,
+  "heading_jump_degrees": 45.0,
+  "maximum_visible_gap_frames": 2,
+  "merge_gap_seconds": 0.5,
+  "minimum_pair_frames": 3,
+  "disruption_window_seconds": 1.0,
+  "continuation_distance_heights": 1.0,
+  "collision_rule": "stop_and_heading"
+}

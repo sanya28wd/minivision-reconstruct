@@ -1,0 +1,20 @@
+{
+  "format": "minivision.p05-plan/1",
+  "run_id": "P05-03a: qualify CityFlow (AI City 2022 Track 1) manual calibrations as a geometry reference",
+  "declared_on": "2026-11-29, before any CityFlow calibration was evaluated",
+  "question": "Which of the 59 train/validation CityFlow cameras have calibrations good enough to serve as automatic geometry truth for P05-02/03?",
+  "inputs": "release zip text files only: calibration.txt, gt/gt.txt, cam_timestamp, cam_framenum for train (S01, S03, S04) and validation (S02, S05); no video read; test scenario S06 never opened",
+  "method": "inverse released homography (after undistortion where K/dist are given) maps ground-truth bottom-centre points to GPS, then to local metres; 1 s displacement gives an internal speed check; the same global vehicle ID seen by two cameras at the same global time (timestamp offset + frame/fps, 0.1 s bins) gives a cross-camera position disagreement",
+  "qualification_rule": {
+    "qualified": "speed median within 1-25 m/s, at most 1% of samples above 40 m/s, and cross-camera median disagreement <= 3.0 m on at least one camera pair with >= 20 samples",
+    "speed_checked_only": "passes the speed rule but has no qualifying camera pair",
+    "rejected": "fails the speed rule or has cross-camera median disagreement > 3.0 m on all its pairs"
+  },
+  "limitations": [
+    "the calibrations are the organisers' manual baseline (released reprojection errors 5-17 px), not a survey",
+    "frame skips and imperfect synchronisation (stated in the release) inflate cross-camera disagreement, so the rule is conservative",
+    "speeds are an internal check of the reference only; the product still makes no speed claim from video",
+    "AI City licence: non-commercial research use"
+  ],
+  "open_question": "whether the CityFlow videos are reserved as the Phase-8 sealed negative set; this step reads no video, so it does not affect that choice"
+}

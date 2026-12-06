@@ -1,0 +1,25 @@
+{
+  "format": "minivision.p03-plan/1",
+  "run_id": "P03-05d: confirmation of score fusion off on fresh synthetic crashes",
+  "declared_on": "2026-12-03, after P03-05c (no-fusion: +4 of 30 participants kept, one short of the +5 rule; UA IDF1 +5.6/+6.4) and before any fresh clip is selected, downloaded or opened",
+  "question": "On crash clips never used before, does BoT-SORT with fuse_score off keep more crash participants across the impact than BoT-SORT with fusion on, by a margin that is not chance?",
+  "selection": {
+    "source": "ACCIDENT synthetic metadata-synthetic.csv (2,211 clips), Kaggle picekl/accident",
+    "excluded": "all 40 clips of week8-subset.csv (dev and spent held-out) and type 'single' (one vehicle, no pair)",
+    "rule": "15 clips per collision type (rear-end, head-on, sideswipe, t-bone) = 60 clips, uniform random with seed 20261203, then registered as split p03_confirm (development_allowed=true for this confirmation only); the remaining ~2,100 clips stay unopened",
+    "participants": "the two ids of the first 'collision' iteration; impact frame = that iteration minus the first 'base' iteration (P01-03 rule); clips whose two participants are not both boxed within +-5 frames of impact are excluded and counted"
+  },
+  "arms": {
+    "bytetrack": "configs/bytetrack_week3_frozen.json",
+    "botsort": "configs/botsort_p03_noreid.json",
+    "bytetrack_nofuse": "configs/bytetrack_p03_nofuse.json",
+    "botsort_nofuse": "configs/botsort_p03_noreid_nofuse.json"
+  },
+  "detector_config": "configs/yolov8n_tracking.json",
+  "metrics": "as P03-05a on the synthetic part only (coverage, switches, kept across impact, per participant); UA-DETRAC traffic cost is not re-measured (P03-05c already measured it on 22 sequences)",
+  "decision_rule": "botsort_nofuse is confirmed as the tracker candidate if both hold: (1) participants kept across impact rise by at least 10 percentage points over botsort, and (2) a one-sided exact McNemar test on the paired participants gives p < 0.05. Switches are reported. The app default still changes only through the integration gate (Joseph's approval); the Phase-8 frozen run uses the confirmed candidate.",
+  "limitations": [
+    "synthetic CARLA crashes only; real crashes are only covered by the P03-05 impact-region proxy",
+    "two participants per clip are not independent; the McNemar test treats participants as units and is reported with that caveat, with the per-clip count alongside"
+  ]
+}

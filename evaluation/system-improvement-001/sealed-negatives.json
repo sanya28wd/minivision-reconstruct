@@ -1,0 +1,16 @@
+{
+  "format": "minivision.sealed-negatives/1",
+  "declared_on": "2026-11-29, owner decision ('anything which is better'); no reserved video has been opened",
+  "purpose": "Phase 8 (P08-04) separately reserved unseen ordinary-traffic test: false alerts per hour, run once on the frozen system",
+  "reserved": {
+    "dataset": "AI City Challenge 2022 Track 1 (CityFlow), release zip /scratch/shivang/incidentdesk/aicity22-track1/AICity22_Track1_MTMC_Tracking.zip",
+    "scenarios": {"S03": ["c010", "c011", "c012", "c013", "c014", "c015"], "S06": ["c041", "c042", "c043", "c044", "c045", "c046"]},
+    "also_reserved_by_camera": "every video of these physical cameras in any scenario, i.e. validation/S05/c010",
+    "duration_minutes": 43.3,
+    "label": "weak negative: ordinary city traffic with no annotated incident (Track 1 is a tracking dataset, not an anomaly dataset)"
+  },
+  "why_these": "camera IDs appear in no other scenario except c010 (also S05, reserved above); every S03 calibration failed the P05-03a check, so Phase 5 loses no qualified camera; S06 is the official test scenario with no ground truth",
+  "already_read": "only text files (calibration.txt, cam_timestamp, cam_framenum, and S03 gt.txt in P05-03a); no reserved video frame",
+  "not_usable_for": "training, threshold or checkpoint selection, calibration development, or any diagnostic before the frozen Phase 8 run",
+  "limitation": "43 minutes is short for a false-alert rate; extend with a camera-disjoint BrnoCompSpeed portion if access arrives, declared before any of it is used"
+}

@@ -1,0 +1,84 @@
+{
+  "schema_version": "1.0",
+  "clip_id": "1D0KxP4drTU_00",
+  "split": "real_dev",
+  "collision_type": "single",
+  "impact_frame": 187,
+  "frame_rate": 23.373754872549583,
+  "keyframes": [
+    140,
+    152,
+    164,
+    175,
+    187,
+    199,
+    210,
+    222,
+    234
+  ],
+  "road_users": [
+    {
+      "role": "A",
+      "boxes": {
+        "140": [
+          714.4593505859375,
+          157.34556579589844,
+          882.6824340820312,
+          352.30078125
+        ],
+        "152": [
+          715.2552490234375,
+          164.49786376953125,
+          939.678466796875,
+          363.0121154785156
+        ],
+        "164": [
+          732.2430419921875,
+          172.1217498779297,
+          1019.8253784179688,
+          372.8038330078125
+        ],
+        "175": [
+          765.2949829101562,
+          176.65415954589844,
+          1127.658447265625,
+          392.59442138671875
+        ],
+        "187": [
+          845.6958618164062,
+          192.81248474121094,
+          1266.6175537109375,
+          405.59063720703125
+        ],
+        "199": [
+          905.546630859375,
+          196.68392944335938,
+          1358.2611083984375,
+          422.7729797363281
+        ],
+        "210": [
+          926.0,
+          195.0,
+          1421.0,
+          421.0
+        ],
+        "222": [
+          940.0,
+          206.0,
+          1439.0,
+          435.0
+        ],
+        "234": [
+          1010.0,
+          205.0,
+          1460.0,
+          440.0
+        ]
+      }
+    }
+  ],
+  "annotator": "Codex (AI visual review)",
+  "status": "draft",
+  "notes": "ai-impact-review-001: AI visual review by Codex (AI visual review); not human-verified. Kept the coach rather than the foreground car or pedestrians. Rejoined fragmented detections into a whole coach box after impact; the final box is uncertain in dust and low exposure. Decisions and uncertainty: evaluation/real-footage/ai-impact-review-001.json.",
+  "source_video_sha256": "695a1eb18cf0e4f36a0fab774904badd4e1bcd3d2c027c220728e945f932798a"
+}

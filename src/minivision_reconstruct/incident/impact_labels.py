@@ -7,9 +7,12 @@ until a person has checked them and set the status to "verified".
 """
 
 from pathlib import Path
-from typing import Literal
+import math
+from typing import Literal, Self
 
-from pydantic import Field
+import numpy as np
+from pydantic import Field, model_validator
+from scipy.optimize import linear_sum_assignment
 
 from minivision_reconstruct.incident.models import IncidentError
 from minivision_reconstruct.reconstruction.models import Artifact
@@ -36,17 +39,41 @@ class ImpactLabel(Artifact):
     annotator: str = Field(min_length=1)
     status: Literal["draft", "verified"]
     notes: str
+    source_video_sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$", description="Null only for legacy unbound labels; source-bound evaluation refuses them.")
+
+    @model_validator(mode="after")
+    def complete_keyframes(self) -> Self:
+        expected_roles = {"A"} if self.collision_type == "single" else {"A", "B"}
+        if {user.role for user in self.road_users} != expected_roles or len(self.road_users) != len(expected_roles):
+            raise ValueError("Label each colliding road user exactly once as A/B (A alone for a single-vehicle event).")
+        if tuple(sorted(set(self.keyframes))) != self.keyframes or min(self.keyframes) < 0:
+            raise ValueError("Impact keyframes must be unique, ordered and nonnegative.")
+        if not self.annotator.strip():
+            raise ValueError("Impact annotations require a nonblank annotator.")
+        for user in self.road_users:
+            if set(user.boxes) != set(self.keyframes):
+                raise ValueError("Every role requires an explicit box or not-visible decision at every keyframe.")
+            for box in user.boxes.values():
+                if box is not None and (not all(math.isfinite(value) for value in box) or min(box) < 0 or box[0] >= box[2] or box[1] >= box[3]):
+                    raise ValueError("Impact boxes require finite, nonnegative source coordinates and positive area.")
+        for frame in self.keyframes:
+            visible = [user.boxes[frame] for user in self.road_users if user.boxes[frame] is not None]
+            if len(visible) != len(set(visible)):
+                raise ValueError("The same proposal box cannot label both colliding road users.")
+        return self
 
 
 def keyframes_for(impact_frame: int, frame_rate: float, frame_count: int) -> tuple[int, ...]:
     """Fixed keyframes around the impact, clipped to the clip; duplicates removed."""
+    if frame_count <= 0 or frame_rate <= 0 or not 0 <= impact_frame < frame_count:
+        raise IncidentError("Impact labelling requires positive video metadata and an in-range impact frame.")
     frames = sorted({min(max(round(impact_frame + offset * frame_rate), 0), frame_count - 1) for offset in KEYFRAME_OFFSETS_SECONDS})
     return tuple(frames)
 
 
 def label_from_choices(
     clip: dict[str, str], keyframes: tuple[int, ...], proposals: dict[int, list[list[float]]],
-    choices: dict[str, list[int | list[float] | None]], annotator: str, notes: str, status: Literal["draft", "verified"] = "draft",
+    choices: dict[str, list[int | list[float] | None]], annotator: str, notes: str, status: Literal["draft", "verified"],
 ) -> ImpactLabel:
     """Build a label: per role and keyframe, a proposal index, an explicit [x1, y1, x2, y2] box, or None (not visible)."""
     road_users = []
@@ -67,7 +94,7 @@ def label_from_choices(
     fps = float(clip["no_frames"]) / float(clip["duration"])
     return ImpactLabel(schema_version="1.0", clip_id=clip["local_video_id"], split=clip["split"], collision_type=clip["type"],  # type: ignore[arg-type]
                        impact_frame=int(clip["accident_frame"]), frame_rate=fps, keyframes=keyframes, road_users=tuple(road_users),
-                       annotator=annotator, status=status, notes=notes)
+                       annotator=annotator, status=status, notes=notes, source_video_sha256=clip.get("source_video_sha256"))
 
 
 def suggest_choices(keyframes: tuple[int, ...], proposals: dict[int, list[list[float]]], impact_frame: int, impact_box: Box,
@@ -119,14 +146,36 @@ def track_continuity(label: ImpactLabel, tracks: dict[int, dict[int, Box]], mini
     means the last covered keyframe before the impact and the first covered keyframe at or after it share a track ID,
     with no visible keyframe uncovered in between.
     """
+    if label.status != "verified":
+        raise IncidentError("Tracking continuity requires human-verified impact labels; draft proposals cannot be scored as ground truth.")
+    return _match_impact_tracks(label, tracks, minimum_iou)
+
+
+def provisional_track_continuity(label: ImpactLabel, tracks: dict[int, dict[int, Box]], minimum_iou: float) -> dict[str, dict[str, object]]:
+    """Score development pseudo-label agreement without certifying the annotation as human verified."""
+    if label.status != "draft" or label.split != "real_dev" or label.source_video_sha256 is None:
+        raise IncidentError("Provisional scoring requires source-bound development draft labels.")
+    return _match_impact_tracks(label, tracks, minimum_iou)
+
+
+def _match_impact_tracks(label: ImpactLabel, tracks: dict[int, dict[int, Box]], minimum_iou: float) -> dict[str, dict[str, object]]:
+    if not 0 < minimum_iou <= 1:
+        raise IncidentError("Impact matching IoU must be within (0, 1].")
+    matches: dict[str, dict[int, int | None]] = {user.role: {frame: None for frame, box in user.boxes.items() if box is not None} for user in label.road_users}
+    for frame in label.keyframes:
+        users = [user for user in label.road_users if user.boxes[frame] is not None]
+        candidates = sorted(track for track, boxes in tracks.items() if frame in boxes)
+        if not users or not candidates:
+            continue
+        overlap = np.asarray([[_iou(user.boxes[frame], tracks[track][frame]) for track in candidates] for user in users])
+        costs = np.where(overlap >= minimum_iou, -(len(users) + 1 + overlap), 1000.0)
+        rows, columns = linear_sum_assignment(costs)
+        for row, column in zip(rows, columns, strict=True):
+            if overlap[row, column] >= minimum_iou:
+                matches[users[row].role][frame] = candidates[column]
     result: dict[str, dict[str, object]] = {}
     for user in label.road_users:
-        matched: dict[int, int | None] = {}
-        for frame, box in user.boxes.items():
-            if box is None:
-                continue
-            best = max(((track_id, _iou(boxes[frame], box)) for track_id, boxes in tracks.items() if frame in boxes), key=lambda item: item[1], default=None)
-            matched[frame] = best[0] if best and best[1] >= minimum_iou else None
+        matched = matches[user.role]
         before = [frame for frame in sorted(matched) if frame < label.impact_frame]
         after = [frame for frame in sorted(matched) if frame >= label.impact_frame]
         through = bool(before and after and matched[before[-1]] is not None and matched[before[-1]] == matched[after[0]])

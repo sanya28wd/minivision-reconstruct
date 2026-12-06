@@ -1,0 +1,32 @@
+{
+  "format": "minivision.p04-pilot-plan/1",
+  "run_id": "P04-02/03/04 pilot 001",
+  "declared_on": "2026-11-24, before any feature extraction or training for this pilot",
+  "question": "Can a frozen video encoder plus a small trained head find the crash moment in whole clips, including crashes where the vehicle detector sees nothing at the crash spot?",
+  "encoder": {"architecture": "torchvision.r3d_18", "weights": "models/r3d_18-b3b3357e.pth (Kinetics-400)", "frozen": true, "device": "mps", "feature": "512-d penultimate"},
+  "windows": {"length_s": 2.0, "frames": 16, "sampling": "16 evenly spaced source timestamps, nearest decoded frame", "stride_s": 0.5, "coverage": "whole clip"},
+  "preprocessing": "full frame resized to 128x228 (no crop; aspect not preserved for non-16:9 sources), RGB, Kinetics mean/std",
+  "data": {
+    "train": {"accident": "ACCIDENT real train_candidate (213 clips, phase-1-002 manifest)", "ordinary_traffic": "UA-DETRAC train-eligible sessions 200 and 409 (annotated and unannotated), windows every 2 s"},
+    "model_selection": {"accident": "ACCIDENT real model_selection_candidate (77 clips)", "ordinary_traffic": "UA-DETRAC train-eligible unannotated session 408 (9 sequences), stride 0.5 s"},
+    "untouched": {"accident": "ACCIDENT calibration_candidate (62 clips) reserved for P04-08"},
+    "evaluation": {"accident": "the 40 real_dev clips", "ordinary_traffic": "UA-DETRAC train-eligible unannotated sessions 390, 392, 393, 394, 395 (10 sequences, about 8.7 minutes), stride 0.5 s"},
+    "sealed": "real_test and reserved UA sequences are refused"
+  },
+  "labels": {
+    "positive": "window [s, s+2] with labelled impact time t in [s+0.25, s+1.75]",
+    "negative_accident": "window ending at least 1.0 s before t",
+    "excluded_from_training": "windows overlapping t outside the positive rule, and all windows starting after t (aftermath)",
+    "ordinary_traffic": "all windows negative (weak label: dataset contains no annotated crash)"
+  },
+  "head": {"model": "logistic regression on standardised features (PyTorch)", "class_weighting": "balanced", "optimizer": "LBFGS, 200 iterations", "l2_grid": [0.0001, 0.001, 0.01, 0.1, 1.0], "l2_rule": "highest window-level average precision on model-selection labelled windows", "seed": 9},
+  "operating_point": "threshold with highest window-level F1 on model-selection labelled windows (accident positives vs accident and ordinary-traffic negatives)",
+  "evaluation_metrics": {
+    "per_clip": "first alert = centre of the first window with score >= threshold; hit if |first alert - t| <= 1.0 s; early alert if first alert < t - 1.0 s; miss if no alert up to t + 2.0 s",
+    "peak": "window with the highest score has its centre within 1.0 s of t",
+    "ranking": "window AUROC, labelled positives vs pre-impact negatives, on the 40 dev clips",
+    "false_alerts_per_hour": "alerts on the evaluation ordinary-traffic sequences; one alert = a run of consecutive windows at or above threshold",
+    "subgroups": "the 9-10 dev clips where no detector found a vehicle at the crash spot (P02-03b), rollover clips, clip PoPhUbkrq9g_00"
+  },
+  "limitations": ["ACCIDENT clips are short compilation excerpts; ordinary-traffic negatives come from different cameras (UA-DETRAC), so the head may learn camera/source differences; reported as a risk, checked by false alerts on held-out UA sessions and pre-impact windows inside crash clips", "8.7 minutes of evaluation traffic gives a very wide false-alert interval", "no Gemini calls; no app change"]
+}

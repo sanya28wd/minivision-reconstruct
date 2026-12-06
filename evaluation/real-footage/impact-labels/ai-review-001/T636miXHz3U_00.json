@@ -1,0 +1,70 @@
+{
+  "schema_version": "1.0",
+  "clip_id": "T636miXHz3U_00",
+  "split": "real_dev",
+  "collision_type": "single",
+  "impact_frame": 132,
+  "frame_rate": 25.0,
+  "keyframes": [
+    82,
+    94,
+    107,
+    120,
+    132,
+    144,
+    149
+  ],
+  "road_users": [
+    {
+      "role": "A",
+      "boxes": {
+        "82": [
+          417.5855712890625,
+          674.051513671875,
+          645.53173828125,
+          882.6031494140625
+        ],
+        "94": [
+          402.4156494140625,
+          568.2064819335938,
+          594.1458129882812,
+          744.7120971679688
+        ],
+        "107": [
+          371.01336669921875,
+          478.5176696777344,
+          558.20068359375,
+          629.0078125
+        ],
+        "120": [
+          286.1730041503906,
+          421.5116271972656,
+          503.3277587890625,
+          554.1857299804688
+        ],
+        "132": [
+          160.2791290283203,
+          376.59539794921875,
+          420.4945068359375,
+          496.0950622558594
+        ],
+        "144": [
+          212.88963317871094,
+          349.6665344238281,
+          368.75787353515625,
+          451.79351806640625
+        ],
+        "149": [
+          209.67994689941406,
+          338.0100402832031,
+          333.9634094238281,
+          401.5077209472656
+        ]
+      }
+    }
+  ],
+  "annotator": "Codex (AI visual review)",
+  "status": "draft",
+  "notes": "ai-impact-review-001: AI visual review by Codex (AI visual review); not human-verified. Followed the pickup, not the adjacent silver SUV. The pickup remains partly visible through dust after leaving the lane. Decisions and uncertainty: evaluation/real-footage/ai-impact-review-001.json.",
+  "source_video_sha256": "69445ad56f1a057bcfd865421a1ac2d8d86baea0df21886eba5478a73222bbe6"
+}

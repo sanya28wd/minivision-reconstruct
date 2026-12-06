@@ -1,0 +1,12 @@
+{
+  "format": "minivision.p02-threshold-plan/1",
+  "run_id": "P02-07 (confidence threshold selection, no training)",
+  "declared_on": "2026-11-24, before any detector was run on the selection sequences for this purpose",
+  "detectors": {"yolov8n": "configs/yolov8n_tracking.json", "yolo26n": "configs/yolo26n_tracking.json"},
+  "selection_sequences": ["MVI_39931", "MVI_40871"],
+  "selection_note": "train-eligible sequences held out of P02-02 training as its checkpoint-selection split; never part of the P02-01 validation numbers",
+  "thresholds": [0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6],
+  "rule": "per detector, choose the threshold with the highest raw-detection F1 on the selection sequences (official ignored regions, IoU 0.5, vehicle classes car/bus/truck); ties go to the higher threshold",
+  "confirmation": ["raw-detection F1 at the chosen threshold on validation sequences MVI_39781/MVI_40732 using the saved P02-01 predictions", "the P02-03b impact-region check rerun at the chosen threshold, since a higher threshold may drop crashed vehicles"],
+  "adoption": "none by this run; a threshold change for the app goes through the integration gate"
+}
