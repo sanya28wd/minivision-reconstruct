@@ -1,0 +1,71 @@
+{
+  "format": "minivision.phase-one-plan/1",
+  "seed": 9,
+  "registry": "data/registry.csv",
+  "real_metadata": "data/accident/real/manifests/metadata-real.csv",
+  "real_selection": "evaluation/real-footage/selection.csv",
+  "synthetic_metadata": "data/accident/synthetic/manifests/metadata-synthetic.csv",
+  "synthetic_selection": "data/accident/synthetic/manifests/week8-subset.csv",
+  "ua_manifest": "data/ua_detrac/tracking_subset/subset_manifest.json",
+  "ua_images": "data/ua_detrac/official/images/DETRAC-Images",
+  "ua_annotations": "data/ua_detrac/official/annotations_xml",
+  "validation_sequences": [
+    "MVI_39781",
+    "MVI_40732"
+  ],
+  "reserved_sequences": [
+    "MVI_39851",
+    "MVI_40181",
+    "MVI_40213",
+    "MVI_41073",
+    "MVI_63552",
+    "MVI_63561"
+  ],
+  "verified_ua_camera_groups": {},
+  "ua_training_terms_verified": false,
+  "fingerprint_fractions": [
+    0.2,
+    0.5,
+    0.8
+  ],
+  "fingerprint_hamming_limit": 8,
+  "baseline_weights": "models/yolov8n.pt",
+  "baseline_image_size": 640,
+  "baseline_device": "cpu",
+  "baseline_threads": 1,
+  "baseline_confidence": 0.1,
+  "scoring_confidence": 0.25,
+  "matching_iou": 0.5,
+  "geometry_candidates": 5,
+  "negative_target_hours": 30.0,
+  "cloud_execution_allowed": false,
+  "limitations": [
+    "Official test/reserved sources are excluded before media or per-frame annotation reads.",
+    "Original-recording grouping does not certify camera grouping for compilations or unknown cameras.",
+    "No human reference or no-contact truth is created automatically.",
+    "No training, dataset account signup, remote upload or cloud resource creation is part of this plan.",
+    "P03-02 tracker comparison: identical detector (YOLOv8n 640, conf 0.10 tracked, 0.25 scored), scorer and sequences; only the tracker configuration differs (ByteTrack frozen week 3 vs BoT-SORT without ReID or camera-motion compensation, same thresholds and match_thresh 0.70)."
+  ],
+  "development_sequences": [
+    "MVI_20011",
+    "MVI_20012",
+    "MVI_20032",
+    "MVI_20033",
+    "MVI_20034",
+    "MVI_20035",
+    "MVI_20051",
+    "MVI_20052",
+    "MVI_20061",
+    "MVI_20062",
+    "MVI_20063",
+    "MVI_20064",
+    "MVI_20065",
+    "MVI_39931",
+    "MVI_40871",
+    "MVI_40962",
+    "MVI_40963",
+    "MVI_40981",
+    "MVI_40991",
+    "MVI_40992"
+  ]
+}

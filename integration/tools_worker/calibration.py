@@ -74,7 +74,7 @@ def routes(root, select_case):
                 raise ValueError("Attribution required")
             if body["mode"] not in {"metric", "non_metric"}:
                 raise ValueError("Invalid calibration mode")
-            if any(row["kind"] not in {"lane", "stop_line", "crossing", "monitored_zone"} for row in body["features"]):
+            if any(row["kind"] not in {"lane", "stop_line", "crossing", "monitored_zone", "road_surface", "validity_zone"} for row in body["features"]):
                 raise ValueError("Invalid feature kind")
             features = tuple(
                 parse_road_feature(row["feature_id"], row["name"], row["kind"], row["points"])

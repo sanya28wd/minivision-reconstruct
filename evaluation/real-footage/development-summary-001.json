@@ -1,0 +1,55 @@
+{
+  "format": "minivision.real-development-summary/1",
+  "comparison_manifest_sha256": "a9fadb142bd6d3fb94c09ed950a770575528acd604b2dd49a9547d55c3187f3a",
+  "raw_comparison": "data/accident/real/evaluation-work/dev-comparison-001",
+  "raw_baseline_ablation": "data/accident/real/evaluation-work/baseline-fragments-001",
+  "variant_diagnostics": [
+    {
+      "variant": "baseline-640",
+      "clips": 40,
+      "frames_per_variant": 5037,
+      "clips_with_detection_in_impact_region": 33,
+      "clips_with_diagnostic_track_survival": 24,
+      "visible_observations": 27848,
+      "track_ids": 1235,
+      "candidate_collisions_matching_primary_label": 0,
+      "tracking_seconds": 114.60359433386475
+    },
+    {
+      "variant": "larger-1280",
+      "clips": 40,
+      "frames_per_variant": 5037,
+      "clips_with_detection_in_impact_region": 34,
+      "clips_with_diagnostic_track_survival": 22,
+      "visible_observations": 37056,
+      "track_ids": 1495,
+      "candidate_collisions_matching_primary_label": 0,
+      "tracking_seconds": 388.1970779977273
+    },
+    {
+      "variant": "larger-1280-linked",
+      "clips": 40,
+      "frames_per_variant": 5037,
+      "clips_with_detection_in_impact_region": 34,
+      "clips_with_diagnostic_track_survival": 23,
+      "visible_observations": 37056,
+      "track_ids": 1290,
+      "candidate_collisions_matching_primary_label": 1,
+      "tracking_seconds": 394.55215683113784
+    }
+  ],
+  "baseline_linking": {
+    "link_proposals": 187,
+    "original_track_ids": 1235,
+    "linked_track_ids": 1048,
+    "clips_with_diagnostic_track_survival_before": 24,
+    "clips_with_diagnostic_track_survival_after": 24
+  },
+  "verified_impact_labels": 0,
+  "detection_precision": null,
+  "detection_recall": null,
+  "verified_identity_continuity": null,
+  "false_alarms_per_clip": null,
+  "production_detector_changed": false,
+  "heldout_videos_processed": 0
+}

@@ -14,6 +14,7 @@ import cv2
 import numpy as np
 
 from minivision_reconstruct.incident.impact_labels import keyframes_for, label_from_choices, label_path
+from minivision_reconstruct.evidence.integrity import sha256_file
 
 ROAD_USER_CLASSES = {0: "person", 1: "bicycle", 2: "car", 3: "motorcycle", 5: "bus", 7: "truck"}
 PANEL_WIDTH = 640
@@ -127,7 +128,8 @@ def record(args: argparse.Namespace) -> None:
     for clip_id, entry in choices.items():
         work = json.loads((args.work / clip_id / "proposals.json").read_text(encoding="utf-8"))
         proposals = {int(frame): boxes for frame, boxes in work["proposals"].items()}
-        label = label_from_choices(clips[clip_id], tuple(work["keyframes"]), proposals, entry["roles"], args.annotator, entry.get("notes", ""))
+        clip = {**clips[clip_id], "source_video_sha256": sha256_file(args.data_root / clips[clip_id]["rgb_path"])}
+        label = label_from_choices(clip, tuple(work["keyframes"]), proposals, entry["roles"], args.annotator, entry.get("notes", ""), "draft")
         label_path(args.output, clip_id).write_text(label.model_dump_json(indent=2) + "\n", encoding="utf-8")
     print(f"Wrote {len(choices)} draft labels to {args.output}")
 
@@ -141,8 +143,8 @@ def main() -> None:
         command.add_argument("--split", choices=("real_dev", "real_test"), required=True)
         command.add_argument("--per-type", type=int, required=True)
         command.add_argument("--work", type=Path, required=True, help="Git-ignored folder for proposals and contact sheets (real footage).")
+        command.add_argument("--data-root", type=Path, required=True)
         if name == "propose":
-            command.add_argument("--data-root", type=Path, required=True)
             command.add_argument("--weights", type=Path, required=True)
             command.add_argument("--imgsz", type=int, required=True)
             command.add_argument("--conf", type=float, required=True)

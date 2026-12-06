@@ -1,0 +1,13 @@
+{
+  "format": "minivision.p05-plan/1",
+  "run_id": "P05-02a: automatic relative ground-plane calibration from vehicle motion (stage A: ground-truth paths)",
+  "declared_on": "2026-11-29, before any automatic calibration was computed on these cameras",
+  "question": "Can two vanishing directions taken from straight vehicle paths (main and crossing traffic) recover the ground-plane shape well enough to beat raw image coordinates?",
+  "cameras": [["train","S01","c002"],["train","S01","c004"],["validation","S02","c006"],["train","S04","c022"],["train","S04","c023"],["train","S04","c033"],["train","S04","c035"],["train","S04","c036"],["validation","S05","c022"],["validation","S05","c023"],["validation","S05","c035"],["validation","S05","c036"]],
+  "camera_note": "the 12 qualified instances (8 physical cameras) from P05-03a; S05 instances repeat S04 cameras with different traffic and are reported, not counted twice in the rule",
+  "inputs": "gt.txt bottom-centre paths, calibration.txt (reference only), roi.jpg (image size only); no video; reserved S03/S06 and S05/c010 never read",
+  "method": "VP1/VP2 by RANSAC (2 degree tolerance) over straight-path lines (>= 80 px long, <= 3 px rms); principal point at the image centre, square pixels, focal length from orthogonality; ground coordinates up to scale",
+  "metrics": "after an optimal similarity fit to the reference metres: median point residual (m) and median pairwise distance-ratio error; the same for raw image coordinates as the baseline; abstentions reported",
+  "success_rule": "on at least 5 of the 8 physical cameras (S04 instance where both exist): calibrated, pair-ratio error <= 0.10 and below the image-space baseline",
+  "limitations": ["assumes the two traffic directions are perpendicular on the ground", "c035's reference has lens distortion that this pinhole model ignores", "stage A uses ground-truth boxes; stage B repeats with YOLOv8n + BoT-SORT paths", "scale (absolute metres) is not recovered in this stage"]
+}

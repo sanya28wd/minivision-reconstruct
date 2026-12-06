@@ -28,6 +28,7 @@ from minivision_reconstruct.reconstruction.storage import load_bundle, read_reco
 
 
 PIPELINE_VERSION = f"{__version__}+movement-1"
+CONTACT_HALF_WINDOW_SECONDS = 0.5
 LIMITATIONS: tuple[str, ...] = (
     "Positions are bottom-centre box contact approximations, not vehicle footprints.",
     "Separation is measured between contact points, not between vehicle bodies.",
@@ -43,8 +44,16 @@ def load_movement_config(path: Path) -> MovementConfig:
     return read_record(path, MovementConfig)
 
 
-def analyze_movement(cases_root: Path, case_id: str, reconstruction_run: str, config_path: Path, run_id: str) -> Path:
-    """Derive smoothed trajectories, movement states, events, separation, and order for one reconstruction run."""
+def analyze_movement(cases_root: Path, case_id: str, reconstruction_run: str, config_path: Path, run_id: str,
+                     contact_time: tuple[float, str] | None = None) -> Path:
+    """Derive smoothed trajectories, movement states, events, separation, and order for one reconstruction run.
+
+    ``contact_time`` = (source seconds, "officer" | "alert_model"): a known crash time. Within +-CONTACT_HALF_WINDOW_SECONDS
+    of it no road user is labelled "stopped" and no stop/start is proposed (P05-05: an impact jolt is about one
+    position uncertainty, so a stop cannot be resolved there).
+    """
+    if contact_time is not None and (contact_time[1] not in ("officer", "alert_model") or not contact_time[0] >= 0):
+        raise MovementError("A contact time needs a non-negative source time and its source: officer or alert_model.")
     require_identifier(case_id, "case ID")
     require_identifier(reconstruction_run, "reconstruction run")
     require_identifier(run_id, "movement run")
@@ -66,7 +75,8 @@ def analyze_movement(cases_root: Path, case_id: str, reconstruction_run: str, co
     config_hash = sha256_file(config_path)
     unit: DistanceUnit = "m" if calibration.mode == "metric" else "relative_units"
     right_handed = world_is_right_handed(calibration)
-    context = MotionContext(case_id, 1 / evidence.frame_rate_decimal, unit, right_handed, f"movement-pipeline {PIPELINE_VERSION}")
+    window = None if contact_time is None else (contact_time[0] - CONTACT_HALF_WINDOW_SECONDS, contact_time[0] + CONTACT_HALF_WINDOW_SECONDS)
+    context = MotionContext(case_id, 1 / evidence.frame_rate_decimal, unit, right_handed, f"movement-pipeline {PIPELINE_VERSION}", window)
     smoothed = smooth_tracks(bundle.observations, calibration, config.smoothing, config.uncertainty, unit)
     geometry = road_geometry(calibration)
     by_track: dict[int, list[SmoothedPoint]] = defaultdict(list)
@@ -145,7 +155,9 @@ def analyze_movement(cases_root: Path, case_id: str, reconstruction_run: str, co
         (staged / "config.json").write_bytes(config_path.read_bytes())
         _write_trajectories_csv(staged / "trajectories.csv", smoothed, tuple(movement))
         limitations = LIMITATIONS + (() if calibration.mode == "metric" else ("Relative calibration: distances and separations are not physical measurements.",)) + (
-            () if right_handed else ("Road-plane coordinates are mirrored; turn directions follow the mirrored convention and need review.",))
+            () if right_handed else ("Road-plane coordinates are mirrored; turn directions follow the mirrored convention and need review.",)) + (
+            () if contact_time is None else (f"Crash contact at source time {contact_time[0]:.3f} s ({contact_time[1]}): within ±{CONTACT_HALF_WINDOW_SECONDS} s no road user is "
+                                             "labelled stopped and no stop or start is proposed, because an impact jolt cannot be resolved from contact-point displacement.",))
         manifest = MovementManifest(
             schema_version="1.0", case_id=case_id, run_id=run_id, reconstruction_run=reconstruction_run,
             source_reconstruction_manifest_sha256=manifest_hash,

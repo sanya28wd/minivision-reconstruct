@@ -53,6 +53,11 @@ def resolve(situation: Situation, assessments: tuple[Assessment, ...]) -> tuple[
     if unresolved:
         reason += " " + "; ".join(a.explanation for a in assessments if a.explanation and not a.findings)
     decided = bool(causal) and len(parties_with_breaches) == 1 and not missing and not unresolved
+    if not decided and len(situation.parties) == 2 and situation.collisions:
+        # P07-05: an undecided reason lists every unknown pair relation, even when another check stopped first.
+        unnamed = tuple(name for name in missing_fields(pair_fields(situation)) if name not in missing)
+        if unnamed:
+            reason += " Also unknown: " + "; ".join(unnamed) + "."
     result = []
     for party in situation.parties:
         own = tuple(f for f in findings if f.party_description == party.description)

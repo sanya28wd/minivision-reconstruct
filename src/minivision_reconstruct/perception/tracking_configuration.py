@@ -1,4 +1,4 @@
-"""Loading and validation for explicit ByteTrack configuration."""
+"""Loading and validation for explicit ByteTrack / BoT-SORT configuration."""
 
 import json
 from pathlib import Path
@@ -29,6 +29,7 @@ def load_tracker_configuration(path: Path) -> TrackerConfiguration:
             match_thresh=float(value["match_thresh"]),
             fuse_score=bool(value["fuse_score"]),
             interpolation_max_gap_frames=int(value["interpolation_max_gap_frames"]),
+            **_botsort_fields(value, path),
         )
     except (json.JSONDecodeError, TypeError, ValueError) as error:
         raise TrackerConfigurationError(f"Invalid tracker configuration '{path}': {error}") from error
@@ -36,9 +37,34 @@ def load_tracker_configuration(path: Path) -> TrackerConfiguration:
     return configuration
 
 
+def _botsort_fields(value: dict[str, object], path: Path) -> dict[str, object]:
+    if value["tracker_type"] != "botsort":
+        return {}
+    required = ("gmc_method", "proximity_thresh", "appearance_thresh", "with_reid", "reid_weights_path", "reid_device")
+    missing = [field for field in required if field not in value]
+    if missing:
+        raise TrackerConfigurationError(f"BoT-SORT configuration '{path}' is missing: {', '.join(missing)}.")
+    weights = value["reid_weights_path"]
+    return {
+        "gmc_method": str(value["gmc_method"]),
+        "proximity_thresh": float(value["proximity_thresh"]),  # type: ignore[arg-type]
+        "appearance_thresh": float(value["appearance_thresh"]),  # type: ignore[arg-type]
+        "with_reid": bool(value["with_reid"]),
+        "reid_weights_path": None if weights is None else str(weights),
+        "reid_device": str(value["reid_device"]),
+    }
+
+
 def _validate(configuration: TrackerConfiguration, path: Path) -> None:
-    if configuration.tracker_type != "bytetrack":
-        raise TrackerConfigurationError(f"Only ByteTrack is supported in '{path}', got '{configuration.tracker_type}'.")
+    if configuration.tracker_type not in {"bytetrack", "botsort"}:
+        raise TrackerConfigurationError(f"Only ByteTrack or BoT-SORT is supported in '{path}', got '{configuration.tracker_type}'.")
+    if configuration.tracker_type == "botsort":
+        if configuration.gmc_method not in {"none", "sparseOptFlow", "orb", "sift", "ecc"}:
+            raise TrackerConfigurationError(f"Unknown gmc_method '{configuration.gmc_method}' in '{path}'.")
+        if not 0 <= configuration.proximity_thresh <= 1 or not 0 <= configuration.appearance_thresh <= 1:
+            raise TrackerConfigurationError(f"BoT-SORT thresholds must be within [0, 1] in '{path}'.")
+        if configuration.with_reid and (configuration.reid_weights_path is None or not Path(configuration.reid_weights_path).is_file()):
+            raise TrackerConfigurationError(f"BoT-SORT ReID needs an existing reid_weights_path in '{path}'.")
     thresholds = (configuration.track_low_thresh, configuration.track_high_thresh, configuration.new_track_thresh, configuration.match_thresh)
     if any(value < 0 or value > 1 for value in thresholds):
         raise TrackerConfigurationError(f"Tracker thresholds must be within [0, 1] in '{path}'.")

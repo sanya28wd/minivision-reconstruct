@@ -1,0 +1,10 @@
+{
+  "experiment": "tracker-accident-1",
+  "scope": "Four existing public development recordings, complete original videos; no held-out footage.",
+  "model": "Owner-pinned GEMINI_MODEL from the local development environment; no automatic model replacement.",
+  "input": "Full original source video at 12 sampled frames/second plus label-blind, source-pixel tracker context from the original selected reconstruction. Highest-confidence detector proposals select at most six suggested windows; the model must inspect the full clip.",
+  "outputs": ["collision, near miss, no incident or uncertain", "source-cited contact and overturn hypotheses", "proposed participant-to-track associations with unresolved mappings retained", "observable actions for human fault-evidence review"],
+  "reference": "Released development impact times may score contact-time coverage only. Independent full-clip event and participant labels remain required for precision, false alarms and identity accuracy.",
+  "comparison": "Original image-only event proposals, previous overview-11 video analysis, and track-conditioned temporal model. Different prompts and sampling budgets mean this is a pipeline comparison, not an isolated model-capability claim.",
+  "restrictions": ["No speed, injury, legal blame, fines or right-of-way inference.", "No model output becomes a human mapping or fault approval.", "No positive labels, released impact times, Joseph conclusions or officer notes enter the model prompt.", "No silent fallback to No Incident when calls, parsing or grounding fail.", "Only exact-source owner-allowlisted public originals may leave the machine.", "Keep raw responses, model, prompt, packet hash and every attempt.", "Do not adopt a candidate or claim general accuracy based on these four clips."]
+}

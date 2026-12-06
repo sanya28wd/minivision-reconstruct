@@ -159,7 +159,8 @@ def _run_ordered[T](functions: Sequence[Callable[[], T]], timeout: float, stage:
             except concurrent.futures.TimeoutError:
                 raise
             except Exception as exc:
-                if error is None:
+                # A cancelled sibling must not hide the failure that stopped the stage.
+                if error is None or isinstance(error, concurrent.futures.CancelledError):
                     error = exc
         if error is not None:
             raise error

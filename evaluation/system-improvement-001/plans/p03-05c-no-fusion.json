@@ -1,0 +1,20 @@
+{
+  "format": "minivision.p03-plan/1",
+  "run_id": "P03-05c: score fusion off in association",
+  "declared_on": "2026-11-29, after P03-05a/b showed crash participants losing tracks; trace found a lost track with predicted-box IoU 0.81 to a 0.34-confidence detection that fuse_score (IoU x confidence = 0.28 < 1 - match_thresh 0.30) prevented from matching; before any fuse_score=false run",
+  "question": "With fuse_score off (IoU-only association, everything else unchanged), are crash participants tracked through the impact, and what does it cost on ordinary traffic?",
+  "arms": {
+    "bytetrack": "configs/bytetrack_week3_frozen.json",
+    "botsort": "configs/botsort_p03_noreid.json",
+    "bytetrack_nofuse": "configs/bytetrack_p03_nofuse.json",
+    "botsort_nofuse": "configs/botsort_p03_noreid_nofuse.json"
+  },
+  "detector_config": "configs/yolov8n_tracking.json",
+  "crash_metrics": "as P03-05a, same clips and frames",
+  "traffic_metrics": "as P03-02 on the same 22 UA-DETRAC sequences for the two no-fusion arms",
+  "decision_rule": "A no-fusion arm is preferred over its fused counterpart if synthetic participants kept across impact rise by >= 5 (of 30) and UA pooled IDF1 falls by no more than 1.0 point; between the two no-fusion trackers, the P03-05a rule applies. The app default changes only through the integration gate.",
+  "limitations": [
+    "30 synthetic participants",
+    "one change chosen from a trace, not a parameter search"
+  ]
+}

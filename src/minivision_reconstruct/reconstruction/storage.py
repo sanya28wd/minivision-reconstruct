@@ -9,6 +9,7 @@ from tempfile import TemporaryDirectory
 from typing import TypeVar
 
 from pydantic import BaseModel, ValidationError
+from shapely.geometry import Polygon
 
 from minivision_reconstruct.evidence.integrity import sha256_file
 from minivision_reconstruct.reconstruction.models import (
@@ -16,6 +17,7 @@ from minivision_reconstruct.reconstruction.models import (
     ReconstructionError, ReconstructionManifest, SceneDocument, SceneRevision, SourceFrame,
     require_child, require_identifier,
 )
+from minivision_reconstruct.reconstruction.quality_models import QualityReport
 
 
 Record = TypeVar("Record", bound=BaseModel)
@@ -72,8 +74,11 @@ def load_bundle(run_directory: Path, scene_revision: str, marker_revision: str) 
         observations=read_records(run_directory / "observations.jsonl", Observation),
         source_frames=read_records(run_directory / "source_frames.jsonl", SourceFrame),
         replay_frames=read_records(run_directory / "replay_frames.jsonl", ReplayFrame),
+        quality=read_record(run_directory / "quality.json", QualityReport) if any(item.filename == "quality.json" for item in manifest.artifacts) else None,
     )
     validate_scene(scene, read_record(run_directory / "scene.json", SceneDocument))
+    if bundle.quality is not None and (bundle.quality.source_video_sha256 != manifest.source_video_sha256 or bundle.quality.calibration_sha256 != manifest.source_calibration_sha256):
+        raise ReconstructionError("Quality assessment does not match this reconstruction's source and calibration.")
     validate_markers(markers, bundle)
     return bundle
 
@@ -121,11 +126,23 @@ def validate_scene(scene: SceneDocument, original: SceneDocument) -> None:
     if len({shape.shape_id for shape in scene.shapes}) != len(scene.shapes):
         raise ReconstructionError("Scene shape IDs must be unique.")
     for shape in scene.shapes:
-        minimum = {"surface": 3, "marking": 2, "label": 1}[shape.kind]
+        minimum = {"surface": 3, "marking": 2, "solid_marking": 2, "crossing": 4, "arrow": 2, "label": 1, "island": 3, "sidewalk": 3, "tree": 2, "building": 3}[shape.kind]
         if len(shape.points) < minimum or (shape.kind == "label" and len(shape.points) != 1):
             raise ReconstructionError(f"Scene {shape.kind} '{shape.shape_id}' requires {minimum} points.")
         if shape.kind == "label" and not shape.label.strip():
             raise ReconstructionError(f"Scene label '{shape.shape_id}' requires text.")
+        if not all(math.isfinite(value) for point in shape.points for value in point):
+            raise ReconstructionError(f"Scene shape '{shape.shape_id}' contains a non-finite coordinate.")
+        if shape.kind == "tree" and (len(shape.points) != 2 or shape.points[0] == shape.points[1]):
+            raise ReconstructionError(f"Tree '{shape.shape_id}' requires a centre and a distinct canopy-edge point.")
+        if shape.kind == "crossing" and len(shape.points) != 4:
+            raise ReconstructionError(f"Crossing '{shape.shape_id}' requires exactly four ordered corners.")
+        if shape.kind in {"surface", "island", "sidewalk", "building", "crossing"}:
+            polygon = Polygon(shape.points)
+            if not polygon.is_valid or polygon.area <= 0:
+                raise ReconstructionError(f"Scene shape '{shape.shape_id}' must enclose a positive area without crossing its own edges.")
+            if shape.kind == "crossing" and not math.isclose(polygon.area, polygon.convex_hull.area, rel_tol=1e-9):
+                raise ReconstructionError(f"Crossing '{shape.shape_id}' must be a convex quadrilateral.")
 
 
 def validate_markers(document: MarkerDocument, bundle: ReplayBundle) -> None:

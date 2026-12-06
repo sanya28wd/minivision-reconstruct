@@ -1,10 +1,11 @@
 """Evidence-verified, all-frame detection and persistent-tracking workflow."""
 
 from collections import Counter
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 import json
 from pathlib import Path
 from time import perf_counter
+from tempfile import TemporaryDirectory
 
 from minivision_reconstruct.domain.errors import CaseNotFoundError, EvidenceIntegrityError, TrackingError, TrackingRunExistsError
 from minivision_reconstruct.domain.models import DetectorConfiguration, DetectorProvenance, EvidenceManifest, FrameRate, TrackRecord, TrackerConfiguration
@@ -44,10 +45,17 @@ def run_tracking_case(
     evidence_path = case_directory / manifest.preserved_relative_path.split("/", 1)[1]
     _verify_evidence_hash(evidence_path, manifest, case_id)
     run_directory = case_directory / "analysis" / "tracks" / run_id
-    try:
-        run_directory.mkdir(parents=True, exist_ok=False)
-    except FileExistsError as error:
-        raise TrackingRunExistsError(f"Tracking run '{run_id}' already exists for case '{case_id}'.") from error
+    run_directory.parent.mkdir(parents=True, exist_ok=True)
+    if run_directory.exists():
+        raise TrackingRunExistsError(f"Tracking run '{run_id}' already exists for case '{case_id}'.")
+    with TemporaryDirectory(prefix=".tracking-", dir=run_directory.parent) as temporary:
+        staged = Path(temporary)
+        result = _track_into(staged, evidence_path, manifest, case_id, run_id, detector_configuration, tracker_configuration)
+        staged.rename(run_directory)
+    return replace(result, track_records_path=run_directory / "tracks.jsonl", tracking_video_path=run_directory / "tracking.avi", run_manifest_path=run_directory / "run_manifest.json")
+
+
+def _track_into(run_directory: Path, evidence_path: Path, manifest: EvidenceManifest, case_id: str, run_id: str, detector_configuration: DetectorConfiguration, tracker_configuration: TrackerConfiguration) -> TrackingRunResult:
     started = perf_counter()
     detector = YoloDetector(detector_configuration)
     tracker = ByteTrackConnector(tracker_configuration)
@@ -55,7 +63,7 @@ def run_tracking_case(
     total_frames = 0
     for frame in iter_frames(evidence_path, _frame_rate(manifest)):
         detections, _ = detector.detect(frame.image, case_id, frame.number)
-        raw_records.extend(tracker.update(detections, case_id, run_id, frame.number, frame.timestamp_seconds))
+        raw_records.extend(tracker.update(detections, case_id, run_id, frame.number, frame.timestamp_seconds, frame.image))
         total_frames += 1
     records = interpolate_short_gaps(tuple(raw_records), tracker_configuration.interpolation_max_gap_frames)
     tracks_path = run_directory / "tracks.jsonl"

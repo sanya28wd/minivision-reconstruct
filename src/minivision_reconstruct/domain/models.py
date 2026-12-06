@@ -16,7 +16,7 @@ ReviewAction = Literal["correct", "add", "create_track", "delete_observation", "
 ReviewProvenance = Literal["automatic", "reviewer", "review_interpolation"]
 CalibrationMode = Literal["metric", "non_metric"]
 CalibrationPointRole = Literal["control", "validation"]
-RoadFeatureKind = Literal["lane", "stop_line", "crossing", "monitored_zone"]
+RoadFeatureKind = Literal["lane", "stop_line", "crossing", "monitored_zone", "road_surface", "validity_zone"]
 SUPPORTED_CLASS_NAMES = frozenset({"person", "bicycle", "car", "motorcycle", "bus", "truck"})
 
 
@@ -165,9 +165,13 @@ class DetectionRecord:
 
 @dataclass(frozen=True)
 class TrackerConfiguration:
-    """Explicit ByteTrack association settings for one tracking run."""
+    """Explicit ByteTrack or BoT-SORT association settings for one tracking run.
 
-    tracker_type: Literal["bytetrack"]
+    BoT-SORT fields are ignored by ByteTrack. Fixed cameras use gmc_method "none" (no camera-motion compensation).
+    With with_reid, appearance embeddings from reid_weights_path break ties only between spatially overlapping boxes.
+    """
+
+    tracker_type: Literal["bytetrack", "botsort"]
     track_high_thresh: float
     track_low_thresh: float
     new_track_thresh: float
@@ -175,6 +179,12 @@ class TrackerConfiguration:
     match_thresh: float
     fuse_score: bool
     interpolation_max_gap_frames: int
+    gmc_method: str = "none"
+    proximity_thresh: float = 0.5
+    appearance_thresh: float = 0.8
+    with_reid: bool = False
+    reid_weights_path: str | None = None
+    reid_device: str = "cpu"
 
 
 @dataclass(frozen=True)

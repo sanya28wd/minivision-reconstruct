@@ -53,7 +53,23 @@ Implement only after the MVP acceptance tests pass:
 - Moving-dashcam ego-motion compensation.
 - Photorealistic 3D visualization.
 
-### 1.3 Non-goals
+### 1.3 Future scope (deferred, decided 2026-11-21)
+
+Not needed while the project is a research prototype for the patent filing and is not being pitched to a government
+buyer. Recorded here so it is not lost:
+
+- **Gemini through Vertex AI with zero data retention** (report-app ticket RPT-12, owner Joseph; governing decision
+  `apps/incidentdesk/docs/adr/0009-vertex-ai-zero-retention-for-real-footage.md`). Same Gemini model, sent through
+  Google Cloud's enterprise service: a region the buyer chooses (Middle East where available), nothing retained by
+  Google, enterprise contracts. Setup is a Google Cloud project with billing, the Vertex AI API, a region, zero data
+  retention and a service account; the app change is a Vertex video transport beside the current AI Studio one.
+  Do this before any real RTA, police or NDA footage is analysed, or before a government pilot or pitch.
+
+Until then, the live video analysis stays limited to listed public research clips (the ACCIDENT `real_dev` split, see
+`integration/public_research_manifest.py`). Real or NDA footage is still not sent to Gemini; deferring Vertex does not
+lift that rule.
+
+### 1.4 Non-goals
 
 The system must not:
 
@@ -65,6 +81,49 @@ The system must not:
 - Hide uncertainty, missing frames, occlusion, or manual corrections.
 - Be presented as an autonomous enforcement system.
 - Control real RTA signs, signals, or field equipment.
+
+### 1.5 Accuracy and presentation backlog (status 2026-11-21)
+
+Every accuracy number below is development-only (40 `real_dev` clips, released impact labels); the 60 `real_test` clips
+stay sealed until a configuration is frozen.
+
+**Done**
+- Bird's-eye replay, phase 1: display-only smoothing, held headings, bridged gaps up to 0.5 s (drawn hollow), car/truck/bus
+  symbols (`reconstruction/component/frontend/src/renderer.ts`).
+- Bird's-eye replay, phase 2: top-down road photo from a median background warped through the calibration
+  (`integration/tools_worker/ground.py`); image-plane scenes are no longer drawn upside down.
+- Bird's-eye replay, phase 3: tilted 3D view with raised vehicle blocks ("3D view" toggle).
+- Guided calibration: four clicked road corners + assumed lane width fill the calibration form, in lane-width units
+  (relative, never metres; approval stays blocked) (`apps/incidentdesk/.../static/js/quick-calibration.js`).
+- Combined report: video analysis and reconstruction merged with a same-event check; live video analysis on upload for
+  listed public research clips only (`INCIDENTDESK_AI_MODE=public-research-live`).
+- Gemini via Vertex: deferred to future scope (§1.3).
+
+- Better tracking, experiment 1 (`evaluation/real-footage/tracker-botsort-001/RESULTS.md`): BoT-SORT with appearance
+  features kept the crash vehicle through the impact in 28 vs 23 clips and cut identities 20 % (1280 + linking), but
+  collision hits fell 3 → 2, so under the pre-declared rule ByteTrack stays frozen. 640 px + BoT-SORT looked best
+  overall (continuity 31, identities −32 %), post hoc.
+
+**Remaining**
+0. Tracking experiment 2 (`tracker-botsort-002`): pre-declare 640 px + BoT-SORT (and 1280 without linking) with the
+   same rule; ideally with the purpose-trained ReID model (item 5).
+1. Calibrate the demo cases with the guided setup (reviewer clicks on visible lane markings; the overturn case first;
+   the rear-end clip has few markings and may stay image-plane).
+2. Combined accuracy run: Gemini video analysis on the 40 dev clips (`scripts/evaluate_combined.py run`), then score
+   video alone, reconstruction alone and the three combinations. Blocked so far by Gemini 503 overload errors.
+3. Fine-tune the vehicle detector on UA-DETRAC (fixed traffic cameras, research licence) and measure on the 40 dev clips;
+   re-tune on Dubai footage when available. Licence check before any commercial use.
+4. Crash / no-crash classifier from public fixed-camera crash datasets: CADP (1,416 accident clips), TAD (261),
+   TU-DAT (~210 real CCTV), UCF-Crime road accidents (151), Traffic Anomaly Dataset (250 + 250 normal), CrashSight (250).
+   Before training, fingerprint every clip against all 100 ACCIDENT clips and drop matches (many datasets share YouTube
+   sources, which would leak the sealed test set). Licences are mostly research-only. One cloud GPU, a few hours.
+   Intended role: decide crash vs queue stop, which image-space rules cannot; the tracker keeps frame-accurate timing.
+5. Purpose-trained ReID model for tracking (`yolo26n-reid.onnx`): needs `onnxruntime`, a dependency change for its own
+   reviewed ticket.
+6. Feed reviewed movement facts into the fault rule engine (joint ticket with the report app; contract change).
+7. User verification of the 20 draft impact labels (AI drafts are not human-verified labels).
+8. Report-app changes awaiting Joseph's review: report UI and fusion, live public-research mode, road-photo resources in
+   the replay allow-lists, guided calibration panel.
 
 ---
 
@@ -161,7 +220,7 @@ Every model artifact must have:
 | Video | OpenCV and FFmpeg/ffprobe | Decode, metadata, frames, overlays, codecs, and export. |
 | Geometry | OpenCV, NumPy, Shapely | Homography, mapping, zones, intersections, and distances. |
 | Motion | NumPy and SciPy | Smoothing, movement order, direction changes, stopping, separation, and event signals. |
-| OCR | Existing EasyOCR pipeline first | Timestamp and road-context extraction. |
+| OCR | Explicit local Tesseract connector with adapted MiniVision normalization | Timestamp and road-context extraction. |
 | UI | Streamlit with a TypeScript Canvas component | Case review, calibration, synchronized reconstruction, scene editing, and exports. |
 | Tables | Pandas | Tracks, events, and metrics. |
 | Storage | SQLite plus case folders | Cases, review state, and artifact paths. |

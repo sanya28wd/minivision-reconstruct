@@ -1,0 +1,46 @@
+{
+  "format": "minivision.p05-plan/1",
+  "run_id": "P05-01: camera profiles reused for known cameras, invalidated when the camera or view changes",
+  "declared_on": "2026-12-04, before any fingerprint is computed on any video",
+  "question": "Does a median-background edge fingerprint recognise the same fixed camera across time and lighting, and refuse a different, moved or zoomed camera, reliably enough to reuse a camera's geometry without asking the officer?",
+  "implementation": "src/minivision_reconstruct/camera_profiles.py: immutable profile revisions (resolution, crop/lens assumptions, geometry source and claim level, validity polygon, review state, source cases); fingerprint = Canny edge map (160x90, histogram-equalised) of the median of 25 frames; similarity = chance-corrected share of edge pixels with a counterpart within 2 px (minus the share expected from the other map's tolerance band, scaled to 1; minimum of both directions); a profile is reused only on equal resolution and similarity >= threshold; rejected profiles are never reused",
+  "segments": "per video two 2-minute segments: A = the first two minutes, B = the last two minutes (Brno: minutes 50-52 of about 60), 25 frames evenly spaced in each",
+  "development_pairs": {
+    "videos": "CityFlow (AI City 2022 Track 1) S01, S02 and S04 cameras (sealed S03, S06 and S05/c010 are not opened)",
+    "same_camera": "A vs B of each video",
+    "different_camera": "A of one camera vs A of every other camera at the same resolution",
+    "moved": "B with synthetic changes applied to every frame before the median: shift 3% of width, zoom 5%, rotation 2 degrees"
+  },
+  "evaluation_pairs": {
+    "videos": "BrnoCompSpeed 21 views (one hour each) and the CityFlow S05 instances of the four S04 physical cameras (c022, c023, c035, c036: same camera, different recording)",
+    "same_camera": "Brno A vs B (one hour apart); CityFlow S04 A vs S05 A of the same physical camera",
+    "different_camera": "Brno A of each view vs A of every other view",
+    "moved": "as development, on Brno B"
+  },
+  "threshold": "chosen on development pairs only: the midpoint between the lowest same-camera similarity and the highest of the different-camera and moved similarities if they separate; otherwise the value maximising (same-camera recall + different/moved rejection); recorded here before the evaluation pairs are scored. The code default is replaced by the chosen value",
+  "success_rule": "on the evaluation pairs: >= 95% of same-camera pairs are matched, <= 1% of different-camera pairs are matched, and >= 90% of moved pairs are flagged view_changed",
+  "product_consequence": "if the rule passes, a known camera's profile (and its geometry, at its own claim level) is offered automatically with the match score shown; otherwise profile reuse needs explicit officer confirmation",
+  "limitations": [
+    "highway (Brno) and urban intersection (CityFlow) cameras only; no night/day or snow transitions are guaranteed in the pairs",
+    "synthetic moves approximate a bumped or re-aimed camera",
+    "a camera whose scene changes substantially (roadworks, new building) is expected to be flagged as changed, which is the safe direction"
+  ],
+  "implementation_note": "2026-12-04, before any video fingerprint: the uncorrected share gave 0.66 for two unrelated synthetic test scenes (edge maps cover 16% of pixels, so 2 px bands overlap by chance); corrected to the chance-adjusted form",
+  "amendment_1": {
+    "recorded": "2026-12-04, after development scoring and before any evaluation (Brno / S04-S05) pair was scored",
+    "reason": "with the original single-score rule development did not separate: same-camera min 0.57, moved-camera max 0.947 (2-degree rotations and 5% zooms score like the same camera at 2 px tolerance on the 160x90 map); different cameras alone were separated (max 0.314)",
+    "method": "agreement at 1 px tolerance, unwarped and best over a warp grid (shift -6..6 x -4..4 px of the 160x90 map in steps of 2, rotation -3/-1.5/0/1.5/3 deg, scale 0.95/1/1.05). Match iff best >= scene_threshold and (best - unwarped) < move_gain; otherwise view_changed (different scene, or same scene with the camera moved). Thresholds are midpoints of the development scores. Implemented in camera_profiles.view_alignment / match_profile and the scorer.",
+    "development": {
+      "same_or_moved_aligned_min": 0.569,
+      "different_aligned_max": 0.352,
+      "same_gain_max": 0.0,
+      "moved_gain_min": 0.077,
+      "separated": true
+    },
+    "chosen": {
+      "scene_threshold": 0.46,
+      "move_gain": 0.04
+    },
+    "decision_rule": "unchanged: same-camera recall >= 95%, different-camera match <= 1%, moved flagged >= 90%"
+  }
+}

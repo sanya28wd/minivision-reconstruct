@@ -119,6 +119,25 @@ def test_non_metric_calibration_reports_relative_units_only(staged: StagedCase) 
     assert all(event.unit == "relative_units" for event in read_records(run / "events.jsonl", MovementEvent))
 
 
+def test_projection_regions_do_not_create_movement_zone_events(staged: StagedCase, movement_run: Path) -> None:
+    root = cases_root(staged)
+    case = root / staged.case_id
+    original = TypeAdapter(CalibrationDocument).validate_json((case / "analysis/calibration/revision-001/calibration.json").read_bytes())
+    crossing = next(feature for feature in original.features if feature.kind == "crossing")
+    metadata = tuple(replace(crossing, feature_id=kind, kind=kind) for kind in ("road_surface", "validity_zone"))
+    calibration = replace(original, features=(*original.features, *metadata))
+    capture = cv2.VideoCapture(str(next((case / "original").iterdir())))
+    try:
+        success, image = capture.read()
+        assert success
+    finally:
+        capture.release()
+    revision = save_calibration_revision(case, calibration, image)
+    prepare_reconstruction(root, staged.case_id, automatic_track_input(root, staged.case_id, TRACKING_RUN), revision / "calibration.json", "projection-regions-replay", "ffmpeg")
+    result = analyze_movement(root, staged.case_id, "projection-regions-replay", CONFIG, "movement-projection-regions")
+    assert read_records(result / "events.jsonl", MovementEvent) == read_records(movement_run / "events.jsonl", MovementEvent)
+
+
 def test_timing_error_reported_against_ground_truth(staged: StagedCase, movement_run: Path, tmp_path: Path) -> None:
     destination = evaluate_movement(cases_root(staged), (staged.case_id,), movement_run.name, tmp_path, "smoke-eval")
     metrics = json.loads((destination / "metrics.json").read_text())

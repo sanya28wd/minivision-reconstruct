@@ -1,0 +1,49 @@
+{
+  "format": "minivision.p05-plan/1",
+  "run_id": "P05-05 (+ P05-03 ground-contact part): validate moving direction, stopped state, visible gaps, source synchronisation and the ground-contact point through the crash",
+  "declared_on": "2026-12-04, before any motion output on these clips was computed",
+  "question": "On crash vehicles tracked by the adopted crash-window setting, does the frozen movement analysis (configs/movement.json, movement-week7-002) give the right direction of travel and stopped state, keep gaps visible, keep source time exact, and state a contact-point uncertainty that covers the true contact point, including at the impact?",
+  "reference": "simulator 2D boxes of the crash participants (synthetic ACCIDENT annotations): their bottom-centre is the reference contact point, free of detection error. The annotations hold no world positions or headings, so everything is compared in image coordinates (identity calibration, image-space mode, as the app uses for uncalibrated cameras). Direction of travel in the image is what the replay draws.",
+  "pipeline_under_test": "cached crash-window detections (yolov8x@1280, floor 0.05) -> BoT-SORT configs/botsort_crash_window.json -> interpolate_short_gaps (max 5 frames) -> Observation (bottom-centre footpoint) -> movement.smoothing.smooth_tracks -> movement.motion.analyze_segment per segment, all with configs/movement.json unchanged",
+  "matching": "per frame, the tracked box with IoU >= 0.5 to the participant's reference box (greedy best)",
+  "truth_definitions": {
+    "moving": "reference contact point displaced >= 3 px between frame t-5 and t+5 (the movement config's heading half-window)",
+    "true_heading": "direction of that displacement",
+    "at_rest": "reference contact point stays within max(2 px, 5% of box height) of its window mean over the 1 s stationary window"
+  },
+  "phases": {
+    "before": "impact-3 s .. impact-0.5 s",
+    "contact": "impact-0.5 s .. impact+0.5 s",
+    "after": "impact+0.5 s .. impact+2 s"
+  },
+  "sets": {
+    "development": "week8_dev (15 clips) + p03_confirm (59 clips): may be inspected; implementation errors may be fixed and the uncertainty model changed by amendment recorded here before the check set is run",
+    "check": "p03_06_eval (59 clips, 118 participants), run once after development; these clips were opened for P03-06d tracking only, never for movement analysis"
+  },
+  "rules": {
+    "D1_direction": "frames where the system reports a heading and the reference is moving: median angular error <= 15 degrees and reversed direction (> 135 degrees) on <= 2% of frames",
+    "D2_stopped": "frames the system labels 'stopped': >= 95% are at rest in the reference",
+    "D3_gaps": "structural, 100%: no position on a lost frame; every interpolated frame lies in a closed gap of <= 5 frames and is labelled interpolated; smoothing never bridges a gap",
+    "D4_sync": "structural, 100%: every output time equals source frame / source fps",
+    "G1_contact_point": "the stated relative position uncertainty (2-sigma radius) covers the reference contact point on >= 90% of observed frames in each phase (before, contact, after)"
+  },
+  "reported_only": [
+    "angular error by phase and collision type",
+    "share of reference-moving frames given a heading (availability)",
+    "share of reference-at-rest frames labelled stopped (recall)",
+    "contact-point error / box height by phase"
+  ],
+  "limitations": [
+    "synthetic CARLA crashes; image-space directions only (no road-plane truth in the annotations)",
+    "rollover is not separately labelled in these clips; the contact phase stands in for post-contact pose changes",
+    "real footage is not covered by this check"
+  ],
+  "amendment_1": {
+    "recorded": "2026-12-04, after development and before the check set (p03_06_eval) was run for movement",
+    "development_result": "D1 0.66 deg median, 0.03% reversed (pass); D3/D4 0 issues on 146,939 points (pass); G1 coverage 97.7/96.0/96.9% (pass); D2 FAIL: 79.0% of 'stopped' frames at rest. 714 'stopped' frames in the contact phase were only 26% at rest: parked or slowed vehicles jolted by the impact by about one position uncertainty (the system cannot resolve it). Stricter stationary_extent_factor (0.75/0.5/0.35) only reached 80.9/85.0/87.0% with lower recall, so no config change.",
+    "change": "movement.motion.MotionContext.contact_window: with a known crash time, frames within +-0.5 s are never labelled 'stopped' (state 'unknown') and no stop/start event is proposed there. configs/movement.json unchanged.",
+    "added_rule": "D2_material: share of 'stopped' frames whose reference contact point moved more than 0.1 box heights over 0.5 s (beyond the system's 2-sigma position resolution) <= 1%. Development with the guard: 0.3% (without: 5.8%).",
+    "declared_D2_kept": "the declared D2 (>= 95% at rest at max(2 px, 5% box height)) is kept and reported; on development with the guard it is 89.4%, so it is expected to fail: its reference is finer than the system's stated resolution",
+    "check_run": "once, both arms (guard = candidate; no guard = reported)"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "model_name": "YOLOv8x",
+  "weights_path": "models/yolov8x.pt",
+  "weight_source": "https://github.com/ultralytics/assets/releases/download/v8.3.0/yolov8x.pt",
+  "model_family": "Ultralytics YOLOv8",
+  "model_license": "AGPL-3.0; commercial deployment requires an appropriate Ultralytics licence",
+  "device": "mps",
+  "confidence_threshold": 0.05,
+  "inference_image_size": 1280,
+  "frame_stride": 1
+}

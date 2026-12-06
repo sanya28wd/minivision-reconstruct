@@ -1,0 +1,132 @@
+{
+  "format": "minivision.dataset-acquisition-catalog/1",
+  "checked_date": "2026-11-23",
+  "authority": "Owner permits suitable international public research datasets; HPC access reported, connection and storage unspecified.",
+  "execution": {
+    "preferred_training_target": "owner_hpc_after_preflight",
+    "hpc_facility": "BITS Hyderabad Sharanga",
+    "hpc_documentation": "https://sharanga.hpc.bits-hyderabad.ac.in/docs/faq/",
+    "connection_details": "Machine-specific SSH host/account/key path are retained in the local run receipt, not this shared catalog.",
+    "connection_status": "requires_live_authenticated_preflight",
+    "scheduler": "Slurm_documented_live_configuration_unverified",
+    "gpu": null,
+    "scratch_directory": null,
+    "training_submitted": false,
+    "google_cloud_execution_allowed": false,
+    "maximum_card_charge_usd": 0,
+    "new_dataset_media_downloaded": false,
+    "reason_no_bulk_download": "Local free space is approximately 16 GB; archive sizes and HPC storage/access are not established. Never download a whole unbounded archive into this workspace."
+  },
+  "sources": [
+    {
+      "dataset": "ACCIDENT real",
+      "priority": 1,
+      "publisher": "https://accidentbench.github.io/index.html",
+      "publisher_code": "https://github.com/accidentbench/ACCIDENT",
+      "geography": "International CCTV; validate intended deployment conditions separately",
+      "role": "Collision timing/type training and fixed source-disjoint development references",
+      "local_metadata_clips": 2027,
+      "existing_development_clips": 40,
+      "official_test_metadata_excluded": 1573,
+      "eligible_candidate_metadata_clips": 352,
+      "unused_candidate_media_at_declared_paths": 0,
+      "candidate_manifest": "P01-01/acquisition-manifest.json in the selected Phase 1 audit",
+      "acquisition": "Use the publisher's authorized dataset release. Exact original IDs must match the frozen candidate manifest. Do not fetch test/development peers as training inputs.",
+      "requirements": [
+        "Verify original rights and research/deployment restrictions",
+        "Acquire source IDs/metadata before footage and preserve original recording groups",
+        "Check existing hashes, new permitted-content hashes, camera groups and cross-dataset duplicates before fitting",
+        "A released impact region does not identify the colliding actors or exhaustively label every event"
+      ],
+      "training_ready": false
+    },
+    {
+      "dataset": "UA-DETRAC official",
+      "priority": 1,
+      "publisher": "https://detrac-db.rit.albany.edu/",
+      "publisher_paper": "https://arxiv.org/abs/1511.04136",
+      "role": "Vehicle detection and identity tracking",
+      "local_sequence_folders": 100,
+      "permitted_validation_sequences": ["MVI_39781", "MVI_40732"],
+      "reserved_sequences": ["MVI_39851", "MVI_40181", "MVI_40213", "MVI_41073", "MVI_63552", "MVI_63561"],
+      "quarantined_other_sequences": 92,
+      "access": "Original dataset hostname currently redirects to the lab homepage; current original training terms are not verified.",
+      "requirements": [
+        "Resolve independent camera grouping for candidates AND protected sequences from permissible metadata/custodian evidence",
+        "Verify original rights before new training",
+        "Only sequences with official annotation files can enter a box-labelled training recipe",
+        "Keep the older Roboflow derivative quarantined: its train filenames include 65 reserved-sequence entries",
+        "Vehicle-only references cannot support people/cycle accuracy or verified negative collision hours"
+      ],
+      "training_ready": false
+    },
+    {
+      "dataset": "CADP",
+      "priority": 2,
+      "publisher": "https://ankitshah009.github.io/accident_forecasting_traffic_camera",
+      "publisher_code": "https://github.com/ankitshah009/CarCrash_forecasting_and_detection",
+      "geography": "YouTube CCTV compilation; country and camera groups need source-level audit",
+      "role": "Additional collision scenes and candidate actor-box reference coverage",
+      "publisher_reported_segments": 1416,
+      "publisher_reported_spatiotemporally_annotated_segments": 205,
+      "data_terms": "Non-commercial research use; other use requires prior author permission. Repository code licence is separate from dataset terms.",
+      "metadata_url": "https://filedn.com/lQfYylUHSWEYAyORS7PdIKH/annotations_CADP.json",
+      "duration_metadata_url": "https://drive.google.com/file/d/1qVFLjNXEUlUEY6etXNOLIC_b0emgNtqz/view",
+      "media_url": "https://drive.google.com/file/d/1PDsYAsOEwZTcFVVt444wvhOTfjqwqTaY/view",
+      "access": "Publisher annotation endpoint responds as JSON. Duration Drive view offers sign-in; frame archive view failed to fetch. No source media or per-frame annotations acquired.",
+      "requirements": [
+        "Obtain recording IDs/edition mapping before reading labels or pixels; quarantine any overlap with ACCIDENT reserved/observed sources",
+        "Preserve publisher splits, then audit source/camera groups across datasets",
+        "Publisher code warns about unlabeled regions: carry ignore masks into scoring and training",
+        "Verify that annotation roles actually establish colliding participants; all actor boxes alone do not establish impact identities",
+        "Do not relabel post-impact footage as normal merely because the impact occurred earlier"
+      ],
+      "training_ready": false
+    },
+    {
+      "dataset": "AI City Challenge 2021 Track 4",
+      "priority": 2,
+      "publisher": "https://www.aicitychallenge.org/2021-data-and-evaluation/",
+      "current_access_policy": "https://www.aicitychallenge.org/ai-city-challenge-dataset-access/",
+      "download_page": "https://www.aicitychallenge.org/2021-track4-download/",
+      "media_url": "https://drive.google.com/file/d/1gsR4pIEiWK7htPmIjiZjXetaa1X-T-Am/view",
+      "geography": "United States highway traffic in publisher challenge description",
+      "role": "Long-form traffic, anomaly intervals, hard negatives and false-alert validation",
+      "publisher_reported_training_videos": 100,
+      "publisher_reported_test_videos": 150,
+      "approximate_minutes_per_video": 15,
+      "verified_negative_hours": 0,
+      "access": "Current publisher policy removes dataset request forms/passwords for this edition. Linked Drive view currently presents sign-in; no archive acquired. Evaluation-server registration is separate and is not needed merely to audit downloaded training data.",
+      "requirements": [
+        "Acquire training source metadata/interval annotations, confirm terms and archive size, and reserve camera groups before model tuning",
+        "Treat publisher test as sealed; do not inspect test media/labels during development",
+        "Anomalies include crashes AND stalled vehicles; this is not collision-only truth",
+        "Validate interval completeness and review selected no-contact intervals before counting negative hours",
+        "Populate the prospective train/validation/calibration/sealed-test manifest with exact source IDs; a partition formula alone is not a selected test set"
+      ],
+      "training_ready": false
+    },
+    {
+      "dataset": "TAD (UnicomAI TADBench)",
+      "priority": 3,
+      "publisher": "https://github.com/UnicomAI/UnicomBenchmark/tree/main/TADBench",
+      "media_url": "https://drive.google.com/file/d/14GNlNcWLzN-sbzvmrMuSbAg_rZZ5yd26/view",
+      "role": "Secondary surveillance collision/normal candidate, conditional on access and metadata audit",
+      "publisher_count_inconsistency": "README says 344 total but lists 277 positive plus 127 negative, which sums to 404. No authoritative acquired manifest has resolved this.",
+      "requirements": [
+        "Verify original data terms, actual counts and class/interval annotation semantics",
+        "Audit source/camera/duplicate overlap with ACCIDENT and CADP before any cross-dataset training",
+        "Clip-level negative labels do not provide long-duration false-alert validation"
+      ],
+      "training_ready": false
+    }
+  ],
+  "cross_dataset_rules": [
+    "Never mix related original recordings/cameras between fitting, model selection, calibration and sealed evaluation",
+    "No per-frame held-out labels or footage are opened to conduct this audit",
+    "Use permissible source IDs and existing hashes to quarantine possible overlaps first",
+    "Unknown source/camera identity remains quarantined, not assumed independent",
+    "Neither international coverage nor GPU capacity establishes deployment-country accuracy or legal-fault truth",
+    "No automatic API, payment, data-access request or account signup"
+  ]
+}

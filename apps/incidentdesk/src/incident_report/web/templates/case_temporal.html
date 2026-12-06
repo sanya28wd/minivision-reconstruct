@@ -1,0 +1,14 @@
+{% if temporal_evidence %}
+<section class="product-panel compact-panel">
+  <div class="panel-heading"><div><h2>Video accident model · {{ temporal_evidence.combined_classification | replace('_',' ') | capitalize }} proposal</h2><p>Unreviewed temporal video evidence · {{ temporal_evidence.result.model }}</p></div><span class="status-tag">Fault not assessed</span></div>
+  <p>{{ temporal_evidence.result.assessment.summary }}</p>
+  {% if temporal_evidence.disagreement %}<p class="quality-warning">{{ temporal_evidence.disagreement }}</p>{% endif %}
+  <p class="small-note">Contact and participant associations are model proposals. Observable actions can support fault review after confirming the vehicles, source frames and applicable road context. Model confidence is not measured accuracy.</p>
+  {% if not temporal_evidence.mappings_current %}<p class="quality-warning">These proposed track IDs belong to an earlier tracking run and require remapping.</p>{% endif %}
+  <ol class="event-list">{% for contact in temporal_evidence.result.assessment.contacts %}{% set citation = temporal_evidence.result.contact_citations[loop.index0] %}
+    <li><a class="time-seek" href="/cases/{{ case.case_id }}?tab=reconstruction&amp;frame={{ citation.start_frame }}">{{ '%.3f'|format(citation.start_source_time) }} s</a><div><strong>{{ contact.kind | replace('_',' ') | capitalize }} · {{ contact.visibility }}</strong><p>{{ contact.evidence }}</p><small>{{ contact.participant_descriptions | join(' · ') }}{% if temporal_evidence.mappings_current and contact.track_ids %} · Proposed tracks {{ contact.track_ids | join(', ') }}{% endif %} · Source frames {{ citation.start_frame }}–{{ citation.end_frame }}</small></div></li>
+  {% endfor %}</ol>
+  <details><summary>Observable actions for fault-evidence review</summary><ol class="event-list">{% for action in temporal_evidence.result.assessment.observable_actions %}{% set citation = temporal_evidence.result.action_citations[loop.index0] %}<li><a class="time-seek" href="/cases/{{ case.case_id }}?tab=reconstruction&amp;frame={{ citation.start_frame }}">{{ '%.3f'|format(citation.start_source_time) }} s</a><div><strong>{{ action.actor_description }} · {{ action.action | replace('_',' ') }}</strong><p>{{ action.evidence }}</p><small>Source frames {{ citation.start_frame }}–{{ citation.end_frame }} · Proposed, not human verified</small></div></li>{% else %}<li>No observable actions established by this model pass.</li>{% endfor %}</ol></details>
+  {% for fact in temporal_evidence.result.assessment.unresolved_facts %}<p class="small-note">Unresolved: {{ fact }}</p>{% endfor %}
+</section>
+{% endif %}

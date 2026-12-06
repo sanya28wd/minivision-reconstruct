@@ -1,0 +1,50 @@
+{
+  "format": "minivision.p05-plan/1",
+  "run_id": "P05-02b: automatic relative calibration from detected vehicles (motion + vehicle edges), scored on BrnoCompSpeed surveyed distances and CityFlow",
+  "declared_on": "2026-12-03, after P05-02a/a2 (0 of 8 CityFlow cameras; the second direction was the same road) and after BrnoCompSpeed ground truth arrived; before any stage-B track, edge or calibration is computed",
+  "question": "Can two vanishing directions taken from detected vehicles (VP1 from motion; VP2 from crossing motion or, failing that, from vehicle edges) recover the ground-plane shape well enough to beat raw image coordinates on independently surveyed cameras?",
+  "references": {
+    "brno": "BrnoCompSpeed (Sochor et al., IEEE T-ITS 2018): gt_data.pkl distanceMeasurement = surveyed point pairs with metric distances (7-9 per view, along and across the road). Development views: session0_left/center/right (3, the dataset's own training session). Evaluation views: sessions 1-6 x left/center/right (18), run once with the frozen method",
+    "cityflow": "the 8 qualified physical cameras of P05-03a (12 instances), reference homographies as in P05-02a; videos of S01, S02, S04, S05 only (S03, S06 and S05/c010 stay sealed)"
+  },
+  "tracks_and_edges": {
+    "detector_tracker": "ultralytics YOLOv8n (the app's detector weights) with the ultralytics BoT-SORT tracker, ReID off, fuse_score off (the P03-05c setting), confidence 0.25, vehicle classes car/bus/truck/motorcycle",
+    "sampling": "Brno: first 15 minutes of each video at 12.5 fps (every 4th frame of 50 fps); CityFlow: whole video at 10 fps",
+    "edges": "every 25th processed frame, inside each detected vehicle box with confidence >= 0.5 and height >= 40 px: OpenCV line segment detector on the grey crop, segments >= 12 px kept in image coordinates"
+  },
+  "method": {
+    "vp1": "RANSAC (2 degree tolerance) over straight bottom-centre track segments (A2 rule: 20-point segments, <= 6 px rms, >= 60 px long)",
+    "vp2_motion": "RANSAC over the remaining track segments whose direction differs from the VP1 direction at their position by >= 20 degrees; accepted only with >= 20 inlier segments",
+    "vp2_edges": "used when vp2_motion is not accepted: edge segments that point >= 15 degrees away from VP1 and >= 15 degrees away from image vertical; VP2 = RANSAC (2 degree tolerance) over them, constrained to the horizon side opposite to VP1 relative to the principal point (orthogonality requires (vp1-pp).(vp2-pp) < 0)",
+    "camera": "principal point at the image centre, square pixels, focal length from VP1/VP2 orthogonality; abstain if f^2 <= 0 or the reference points fall beyond the horizon",
+    "scale": "not used by the primary metric; a secondary absolute scale from a 1.8 m median car width across VP2 at the box bottom is reported only"
+  },
+  "method_parameters": {
+    "segment_points": 20,
+    "max_rms_px": 6.0,
+    "min_len_px": 60.0,
+    "vp_tolerance_deg": 2.0,
+    "vp2_motion_min_angle_deg": 20.0,
+    "vp2_motion_min_inliers": 20,
+    "edge_off_vp1_deg": 15.0,
+    "edge_off_vertical_deg": 15.0,
+    "edge_min_len_px": 12
+  },
+  "development": "session0 views (and the CityFlow S01 cameras) may be inspected and used to fix implementation errors; the numeric parameters above are not changed without an amendment recorded here before the evaluation views are computed",
+  "metrics": {
+    "brno": "for each view, ratio of predicted ground distance to surveyed distance per point pair, normalised by the view's median ratio; pair-ratio error = median |r - 1|; reported overall and separately for along-road (toVP1) and across-road pairs. Baselines: raw image coordinates (same metric on pixel distances) and the published automatic calibration of Dubska et al. (system_dubska_bmvc14 in the dataset's results folder)",
+    "cityflow": "as P05-02a: pair-ratio error and median residual after a similarity fit to the reference metres"
+  },
+  "success_rule": "Brno: on at least 12 of the 18 evaluation views the method calibrates and its pair-ratio error is <= 0.10 and below the image-space baseline. CityFlow (secondary): the P05-02a rule, at least 5 of 8 physical cameras. Abstentions count as failures in both.",
+  "product_consequence": "if the Brno rule passes, the product may label a camera's geometry 'automatically calibrated (relative)' only when the method calibrates; otherwise it stays image-space/unmeasured as today",
+  "limitations": [
+    "Brno views are highway overpass cameras with one dominant direction; VP2 will come from vehicle edges there, so the result says little about intersections (CityFlow covers that, weakly)",
+    "the principal point is assumed at the image centre",
+    "surveyed pairs per view are few (7-9), so per-view errors are noisy; the rule counts views rather than pooling pairs"
+  ],
+  "implementation_notes": [
+    "2026-12-04 (development, before any evaluation view): brno_gt safe unpickler also allows numpy.core.multiarray.scalar (a numpy scalar from dtype + bytes; runs no code)",
+    "2026-12-04 (development): horizon check = all reference points on one side of the ground plane's horizon (the plane normal's sign is arbitrary); the first CityFlow scoring run (job 482157) required a positive side and abstained wrongly on S01/c002 and others - it is kept as a record and rerun; the Brno scorer had no side check and now uses the same rule (session0 results unchanged: 0.031/0.050/0.061)",
+    "no method parameter was changed"
+  ]
+}

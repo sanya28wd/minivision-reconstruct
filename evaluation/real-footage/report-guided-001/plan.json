@@ -1,0 +1,13 @@
+{
+  "experiment": "report-guided-001",
+  "scope": "Complete source clips from the four already-analysed public development cases; convenience sample, no held-out evaluation.",
+  "cases": ["russia20_00", "fzWY0vLAXzI_00", "oAYCNrUXNow_00", "PoPhUbkrq9g_00"],
+  "intervention": "Use sealed YOLOv8n 1280 report-window detections and YOLOv8n 640 inference on every remaining source frame. Run one frozen ByteTrack association across the full clip. Report-negative cases receive full-clip high-resolution detections.",
+  "tracker": "configs/bytetrack_week3_frozen.json",
+  "incident_config_for_both_variants": "configs/incident_image_004.json",
+  "ground_truth": "Independent human full-clip event review and source-bound participant keyframes. Existing report suggestions and AI draft labels are not reference truth.",
+  "primary_measures": ["participant visible-keyframe coverage", "participant identity switches", "full-clip collision precision and recall", "false contact alarms per real negative clip"],
+  "adoption": "Require all four crash cases and at least four real no-contact clips to be human verified; event precision/recall and participant coverage must not decline, identity switches and negative false alarms must not increase, and at least one measure must strictly improve. Until then candidates remain unadopted.",
+  "controls": "Synthetic no-contact controls exercise false-alarm scoring and are reported separately. Real normal-traffic sources are pending and must not be substituted with synthetic results.",
+  "restrictions": ["No sealed test footage is opened.", "No impact labels select report recheck windows.", "No human participant mapping is inferred from report descriptions.", "No source video, baseline run or existing reviewed label is overwritten.", "No training or adoption based on four clips or AI agreement alone."]
+}

@@ -1,0 +1,29 @@
+{
+  "format": "minivision.phase-zero-plan/1",
+  "training_sequence": "MVI_39781",
+  "validation_sequence": "MVI_40732",
+  "training_images": 1000,
+  "validation_images": 100,
+  "detector_weights": "models/yolo26n.pt",
+  "detector_image_size": 640,
+  "detector_batch": 4,
+  "detector_epochs": 1,
+  "detector_device": "mps",
+  "detector_seed": 9,
+  "encoder_architecture": "torchvision.r3d_18",
+  "encoder_weights": "models/r3d_18-b3b3357e.pth",
+  "encoder_device": "cpu",
+  "encoder_threads": 1,
+  "encoder_windows": 50,
+  "encoder_frames_per_window": 16,
+  "encoder_window_seconds": 2.0,
+  "encoder_clips": 10,
+  "purpose": "Local timing and source-bound feature-cache feasibility only; neither smoke checkpoint nor features are adopted into the app.",
+  "cloud": {
+    "execution_allowed": false,
+    "maximum_card_charge_usd": 0,
+    "maximum_cloud_spend_usd": 0,
+    "account_status_evidence": "Owner screenshot: upgraded full account, approximately $293 credit remaining, expiry 2027-02-21. Reauthentication completed; project billing linkage and one L4/T4 regional quota verified on 2026-11-23. Live balance and service coverage remain unverified.",
+    "reason": "The maximum permitted card charge is zero. Current credit coverage/shared-account consumption and credit-only execution are unverified; API spend caps and alerts do not protect persistent GPU/storage charges. No cloud resources are authorised by this local plan."
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "format": "minivision.p02-impact-region-plan/1",
+  "declared_on": "2026-11-24, as declared in p02-07-threshold.json",
+  "question": "After a crash, does each detector still find vehicles where the released ACCIDENT label says the impact happened?",
+  "clips": "the 40 real_dev clips in evaluation/real-footage/selection.csv whose registry row has development_allowed=true; real_test is refused",
+  "window": "source frames accident_frame .. accident_frame + round(1.0 s x fps), clipped to the last frame; a clip with no frames in the window is reported and excluded",
+  "detectors": {
+    "yolo26n": "configs/yolo26n_tracking.json"
+  },
+  "inference": {
+    "image_size": 640,
+    "device": "cpu",
+    "confidence": 0.15
+  },
+  "vehicle_labels": [
+    "car",
+    "bus",
+    "truck",
+    "motorcycle"
+  ],
+  "qualifying_detection": "a vehicle detection whose box intersection with the released impact box covers at least 10% of the impact box area",
+  "per_clip": {
+    "coverage_any": "fraction of window frames with >= 1 qualifying detection",
+    "coverage_two": "fraction of window frames with >= 2 qualifying detections (multi-vehicle collision types only)"
+  },
+  "aggregate": [
+    "mean coverage_any and coverage_two",
+    "clips with coverage_any >= 0.5",
+    "the same split by rollover flag and collision type",
+    "PoPhUbkrq9g_00 (clip #39) reported individually"
+  ],
+  "naming": "impact-region detection proxy; not participant accuracy",
+  "selection_use": "none; descriptive comparison only",
+  "run_id": "P02-07 confirmation (impact region at chosen threshold)"
+}

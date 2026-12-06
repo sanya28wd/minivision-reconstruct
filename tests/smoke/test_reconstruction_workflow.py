@@ -183,3 +183,50 @@ def test_browser_selection_seek_editor_and_markers(demo: DemoCase, tmp_path: Pat
         finally:
             process.terminate()
             process.wait(timeout=10)
+
+
+def test_illustrated_source_tracing_and_exact_positions(demo: DemoCase, tmp_path: Path) -> None:
+    """Exercise the shipped editor, source projection, interpolation display, and downscaled evidence canvas."""
+    media = ReplayMediaConnector(cases_root(demo), demo.reconstruction_directory, "initial", "initial", free_port())
+    media.start()
+    try:
+        with sync_playwright() as runtime:
+            browser = runtime.chromium.launch()
+            page = browser.new_page(viewport={"width": 1400, "height": 1200})
+            errors: list[str] = []
+            page.on("pageerror", lambda error: errors.append(str(error)))
+            page.goto(media.base_url + "/health")
+            page.evaluate("""async base => {
+              document.body.innerHTML = '<div class="host"><div class="replay-root"></div></div>';
+              const style = document.createElement('link'); style.rel = 'stylesheet'; style.href = base + '/assets/workspace.css'; document.head.append(style);
+              const mount = (await import(base + '/assets/workspace.js')).default;
+              mount({parentElement:document.querySelector('.host'), data:{bundle_url:base+'/bundle',video_url:base+'/video',frame_url:base+'/frame/',reviewer:'Synthetic browser reviewer',seek:null},setStateValue:()=>{},setTriggerValue:(key,value)=>{window.savedScene={key,value};}});
+            }""", media.base_url)
+            page.locator(".replay-root[data-source-frame='0']").wait_for()
+            assert page.get_by_text("Road photo", exact=True).count() == 0
+            assert not page.get_by_label("Smooth animation", exact=True).is_checked()
+            page.get_by_text("Edit visual road scene", exact=True).click()
+            page.locator('[data-draw="tree"]').click()
+            page.locator(".camera").click(position={"x": 80, "y": 80})
+            page.locator(".camera").click(position={"x": 95, "y": 80})
+            page.get_by_role("button", name="Finish shape", exact=True).click()
+            page.get_by_role("button", name="Save scene revision", exact=True).click()
+            saved = page.evaluate("window.savedScene")
+            assert saved["key"] == "scene_save"
+            shape = saved["value"]["document"]["shapes"][-1]
+            assert shape["kind"] == "tree" and len(shape["points"]) == 2
+            result = page.evaluate("""async base => {
+              const r=await import(base+'/assets/renderer.js'); const bundle=await (await fetch(base+'/bundle')).json(); const index=r.indexBundle(bundle);
+              const exact=bundle.observations.filter(item=>item.position!==null).every(item=>JSON.stringify(index.steady.get(item.track_id).get(item.source_frame).position)===JSON.stringify(item.position));
+              const gaps=bundle.observations.filter(item=>item.position===null).every(item=>!index.steady.get(item.track_id).has(item.source_frame));
+              const source=document.createElement('canvas');source.width=160;source.height=90;const paint=source.getContext('2d');paint.fillStyle='#00FF00';paint.fillRect(0,0,160,90);
+              const output=document.createElement('canvas');output.width=320;output.height=180;
+              r.renderCamera(output.getContext('2d'),source,{...bundle,manifest:{...bundle.manifest,source_width:1920,source_height:1080}},r.displayIndex(index,[-1]),0,null,null,null);
+              return {exact,gaps,pixel:[...output.getContext('2d').getImageData(310,80,1,1).data],coordinateSpace:bundle.presentation.coordinate_space};
+            }""", media.base_url)
+            assert result == {"exact": True, "gaps": True, "pixel": [0, 255, 0, 255], "coordinateSpace": "road_plane"}
+            assert errors == []
+            page.screenshot(path=str(tmp_path / "illustrated-editor.png"))
+            browser.close()
+    finally:
+        media.close()

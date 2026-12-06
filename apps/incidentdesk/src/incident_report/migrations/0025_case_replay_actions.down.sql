@@ -1,0 +1,1 @@
+DROP TABLE workspace_case_replay_actions;

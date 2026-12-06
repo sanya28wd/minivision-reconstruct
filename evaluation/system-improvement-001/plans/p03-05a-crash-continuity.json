@@ -1,0 +1,30 @@
+{
+  "format": "minivision.p03-plan/1",
+  "run_id": "P03-05a: crash-vehicle identity continuity, ByteTrack vs BoT-SORT",
+  "declared_on": "2026-11-29, after P03-02 and before either tracker was run on crash clips for this purpose",
+  "question": "Does BoT-SORT keep the identities of the vehicles involved in a crash through the impact at least as well as ByteTrack?",
+  "detector": "configs/yolov8n_tracking.json (YOLOv8n 640, conf 0.10), one pass per frame shared by both arms",
+  "arms": {
+    "bytetrack": "configs/bytetrack_week3_frozen.json",
+    "botsort": "configs/botsort_p03_noreid.json"
+  },
+  "synthetic": {
+    "clips": "the 15 week8_dev synthetic clips of phase-1-003 synthetic-participants.json (held-out clips refused)",
+    "frames": "tracker runs impact-3 s .. impact+2 s; scored impact-2 s .. impact+2 s",
+    "truth": "simulator 2D boxes of the two collision participants per frame",
+    "metrics": "per participant: coverage (frames with a track IoU >= 0.5), identity switches, kept across impact (dominant ID in the 1 s before impact equals dominant ID in the 1 s after); per clip: both participants kept"
+  },
+  "real": {
+    "clips": "the 40 real_dev clips (real_test refused)",
+    "frames": "tracker runs impact-3 s .. impact+1 s; scored impact-1 s .. impact+1 s",
+    "proxy": "tracks whose box covers >= 10% of the released impact box: distinct IDs in the window (fewer = less fragmentation), fraction of frames with such a track, and region IDs present 1.0-0.5 s before impact that are still tracked 0.5-1.0 s after",
+    "naming": "impact-region continuity proxy; not participant accuracy"
+  },
+  "decision_rule": "BoT-SORT's P03-02 preference is confirmed if, on synthetic participants, participants kept across impact >= ByteTrack and switches <= ByteTrack; otherwise the preference is withdrawn pending ReID (P03-04). The real proxy is reported, not used for the decision.",
+  "limitations": [
+    "15 synthetic clips (30 participants) is small; differences of 1-2 participants are within noise",
+    "synthetic rendering differs from real footage",
+    "real clips have one released impact box, not per-vehicle truth"
+  ],
+  "detector_config": "configs/yolov8n_tracking.json"
+}

@@ -1,0 +1,11 @@
+{
+  "model_name": "YOLO26n",
+  "weights_path": "models/yolo26n.pt",
+  "weight_source": "https://github.com/ultralytics/assets/releases (yolo26n.pt; local sha256 9b09cc8bf347f0fc...)",
+  "model_family": "Ultralytics YOLO26",
+  "model_license": "AGPL-3.0; commercial deployment requires an appropriate Ultralytics licence",
+  "device": "cpu",
+  "confidence_threshold": 0.1,
+  "inference_image_size": 1280,
+  "frame_stride": 1
+}

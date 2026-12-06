@@ -1,0 +1,46 @@
+{
+  "format": "minivision.p04-pilot-plan/2",
+  "run_id": "P04-06: two-stage alerting (A6 candidates + score-pattern verifier)",
+  "declared_on": "2026-12-03, after pilot 005 and before any dense aicity_select scoring, verifier fitting, or any P04-06 look at dev / aicity_traffic / eval_traffic",
+  "question": "Can a second stage that looks at A6's own scores in a +-3 s neighbourhood of each candidate cut long-run false alerts far below A6's 18.7/h while keeping A6's timing and miss count?",
+  "pre_declaration_exploration": {
+    "data_used": "select split (77 crash clips, 9 UA sources) and the existing 2 s-stride aicity_select scores only; dev, aicity_traffic and eval_traffic were reproduced once to verify the scorer (88 alerts; 28/6/1/5) and not otherwise inspected",
+    "findings": [
+      "persistence (k consecutive windows >= 0.9857): select misses 7 -> 15 at k=2, 20 at k=3; rejected, many crashes peak in a single 2 s window",
+      "merging alerts within 10/30/60 s on one source: no change on select or aicity_select; false alerts are not repeats"
+    ]
+  },
+  "stage_1_candidates": {
+    "model": "A6 (finetune-mvit-p005/best.pt, SHA-256 e5b25b0d...3938), unchanged; window score = max crop probability (as pilot 005)",
+    "candidate_threshold": "tau_c = the highest threshold at which the 77 select crash clips have at most 3 misses (outcome rule of pilot 005); chosen on select before any verifier is fitted",
+    "grouping": "consecutive windows >= tau_c on one source form one candidate; candidate time = centre of its first window (pilot-005 alert time)"
+  },
+  "stage_2_verifier": {
+    "features": [
+      "peak window score in the candidate run, and run length (windows)",
+      "mean and max window score in [-3,-1] s and [+1,+3] s around the candidate time",
+      "number of crops >= tau_c in the peak window, and the fraction of those that are pair / single / tile crops",
+      "IoU between the top-scoring crop box of the peak window and the top crop box 1 s and 2 s later (does the same place stay hot)",
+      "score rise: peak minus mean of the preceding 2 s"
+    ],
+    "model": "L2 logistic regression on standardised features, L2 chosen from {0.01,0.1,1,10,100} by grouped cross-validation (one fold per source group: each crash clip, each UA sequence, each AI City camera group)",
+    "training_data": "candidates from the select split and from aicity_select re-scored at 0.5 s stride (12 videos, 2.7 h, camera-disjoint from aicity_traffic); label 1 = candidate time within [impact-1, impact+2] s of a select crash clip, label 0 = any candidate on UA or AI City, or on a crash clip before impact-1 s; candidates after impact+2 s are ignored",
+    "verifier_threshold": "the highest verifier threshold at which out-of-fold select crash clips lose at most 1 more on-time or early detection than stage 1 alone",
+    "notification_delay": "the verifier needs scores up to +3 s, so a confirmed alert is delivered 3 s after the candidate; the reported alert time stays the candidate time and the delay is reported separately"
+  },
+  "evaluation": "identical to pilot 005, run once: 40 dev clips (hit/early/late/miss, no-detector subgroup), UA eval traffic, 4.70 h AI City long false-alarm set with exact Poisson 95% intervals; plus the descriptive equal-miss curve (verifier threshold swept on dev, reported as description only)",
+  "decision_rule": "P04-06 (two-stage) replaces A6-alone as the alerting rule only if all hold: dev misses <= 7, dev on-time hits >= 25, and the upper end of its AI City 95% interval is below 14.97 per hour (A6's lower end). Otherwise A6 alone stays.",
+  "officer_target_note": "an operating rate officers can use is taken as about 1 alert per camera-hour or less; it is reported against, not used as the decision rule",
+  "limitations": [
+    "select was used for A6's threshold and early stopping, and aicity_select for A6's early stopping; verifier training on them is therefore mildly optimistic, which is why the decision is made on dev and aicity_traffic",
+    "dev clips have been used in pilots 001-005",
+    "one 4.70 h false-alarm set from a few highway/urban sites"
+  ],
+  "dependencies": "dense (0.5 s) A6 scores for aicity_select, produced with the unchanged phase_four_aicity_windows.py / phase_four_crops.py under a separate root so the 2 s-stride files of pilots 004/005 are untouched",
+  "compute": "BITS Sharanga: 1 CPU job (windows), 4-way GPU array (scoring); verifier and evaluation on the Mac",
+  "amendment_1": {
+    "recorded": "2026-12-03, before the dense aicity_select scores existed and before any verifier was fitted; nothing from dev / aicity_traffic / eval_traffic was read",
+    "finding": "on select (stage 1 only): misses are 7 at 0.9857, 6 at 0.98-0.90, 5 at 0.80, 4 at 0.50, 2 at 0.10; at <= 0.5 consecutive candidate windows merge into runs that start well before impact (25 early at 0.5, 61 early at 0.0), so the declared '<= 3 misses' rule cannot be met without destroying timing",
+    "change": "tau_c = the highest threshold at which the 77 select crash clips have at most 5 misses (two fewer than A6's 7); everything else unchanged"
+  }
+}

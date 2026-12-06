@@ -1,6 +1,8 @@
 """Only configured fixed-local export bundles can enter the workspace."""
 
+import ctypes
 import os
+import sys
 from pathlib import Path
 
 from incident_report.evidence_import.models import MAX_FILES
@@ -11,9 +13,7 @@ def local_root(root: Path) -> Path:
     if str(root).replace("\\", "/").startswith("//"):
         raise InvalidBundle("exports root must be local")
     root = root.absolute()
-    if os.name == "nt":
-        import ctypes
-
+    if sys.platform == "win32":
         if ctypes.windll.kernel32.GetDriveTypeW(root.anchor) != 3:
             raise InvalidBundle("exports root must be a fixed local drive")
     for path in (root, *root.parents):

@@ -1,0 +1,44 @@
+{
+  "format": "minivision.p04-pilot-plan/2",
+  "run_id": "P04-08: the P04-07 verifier with a stricter threshold frozen on select, checked once on fresh ordinary traffic (BrnoCompSpeed)",
+  "declared_on": "2026-12-05, after P04-07 (not adopted) and before any BrnoCompSpeed window, crop, score or track exists; no Brno alert outcome has been computed",
+  "question": "Does the A6 + track-evidence verifier, at a threshold chosen on training data only, keep false alerts near the officer aim of about 1 per camera-hour on ordinary traffic it has never seen, while keeping A6's crash detection?",
+  "motivation": "P04-07 cut AI City false alerts from 18.7 to 11.9/h but missed the bar (upper 15.46 >= 14.97). Its descriptive equal-miss curve suggested a stricter threshold reaches about 1-2/h, but that curve was tuned on the evaluation sets, and AI City traffic is now spent for this purpose.",
+  "unchanged_from_p04_07": [
+    "A6 (finetune-mvit-p005/best.pt), windows of 2.0 s / 16 frames at 0.5 s stride, window score = max crop probability, crops from phase_four_crops.py exactly as for aicity_traffic",
+    "stage 1 tau_c = 0.823; candidate = run of windows >= tau_c, time = centre of its first window; hot box as P04-06",
+    "tracking: YOLOv8x 1280, conf 0.05, BoT-SORT crash-window values, every native frame in [t-4, t+5] s, fresh tracker per candidate, blind to labels (p04_07_track.py)",
+    "the 22 features and the fitted verifier weights: L2 = 0.1, the same weights/mu/sd as phase-4-007/frozen/results.json (SHA d7ed07e9...592e); refitting on the same training table reproduces them exactly"
+  ],
+  "verifier_threshold_rule": {
+    "rule": "on the training data only (out-of-fold scores, grouped CV as P04-07): let k be the smallest number of on-time-or-early select crash detections lost relative to stage 1 alone for which the out-of-fold false-alert rate on dense aicity_select traffic is at most 1 per hour; the threshold is the highest threshold that loses at most k",
+    "why": "the P04-07 rule (lose at most 1) left 1.8/h on select traffic; the officer aim is about 1 per camera-hour; the choice uses select and aicity_select only",
+    "disclosed_value": "computing this rule on the training data gives k = 2 (72 -> 70 of 72; 1 false alert in 2.74 h of select traffic) and threshold 0.3704. The P04-08 evaluation script recomputes it and refuses to run if it differs."
+  },
+  "fresh_traffic_set": {
+    "name": "brno_traffic",
+    "source": "BrnoCompSpeed (Sochor et al., IEEE T-ITS 2018, ieeexplore 8356199): all 21 views, sessions 0-6 x left/center/right, video.avi, 21.46 h at 1920x1080; never used for any alert-model training, selection or evaluation (used before only for calibration, P05-02b)",
+    "content": "ordinary highway traffic recorded for speed measurement; the dataset contains no recorded crash, so every confirmed alert counts as false",
+    "time_basis": "time = frame index / the decoded frame rate (see amendment 1)",
+    "how_it_enters_the_pipeline": "each video is exposed under a new root p0408/aicity/brno-<view>.mp4 (symbolic link) with windows of kind 'aicity', so phase_four_crops.py and p04_07_track.py run unchanged"
+  },
+  "evaluation": "run once on the frozen verifier at the new threshold: (1) Brno alerts per hour with an exact Poisson 95% interval, and A6 alone at its primary threshold 0.9857 on the same windows; (2) dev 40 clips hit/early/late/miss. Descriptive only: AI City traffic and UA eval traffic at the new threshold, per-view Brno counts.",
+  "decision_rule": "adopt only if all hold: (a) dev misses <= 7 and on-time hits >= 25; (b) the upper end of the Brno 95% interval is below 14.97 per hour; (c) the Brno rate is at most half of A6 alone on Brno. If A6 alone gives fewer than 10 Brno alerts, (c) cannot be judged, the run is reported as not informative and the verifier is not adopted. The officer aim of about 1 per camera-hour is reported against, not used as the rule.",
+  "product_use_if_adopted": "as P04-07: confirmed candidates become collision_candidate proposals with producer, source time, hot box, evidence features and review status 'proposal'.",
+  "limitations": [
+    "dev has been read in P04-06 and P04-07, including the P04-07 equal-miss curve, so part (a) is not blind; only the Brno part is",
+    "Brno is high-mounted highway footage without junctions, so it tests ordinary-traffic false alarms in a different scene type from the crash clips; a pass does not show junction false-alarm rates",
+    "the training table for the threshold is small (145 candidates; 2.74 h of select traffic), so k is coarse",
+    "the absence of crashes in Brno is the dataset's description, not a frame-by-frame review"
+  ],
+  "sealed": "real_test, reserved UA sequences, week8_heldout, CityFlow S03/S06/S05-c010 are not touched",
+  "amendments": [
+    {
+      "number": 1,
+      "declared": "2026-12-05, after the brno_traffic windows were counted and before any crop, score or track existed",
+      "finding": "every Brno file decodes exactly half the frames its header states (session1_center: header 376800 frames at 100 fps, decoded 188400) and decoded frame timestamps are 20 ms apart; so the true rate is half the header rate (50 fps; 25 fps for session0_center) and each video still lasts its header duration, which matches the ground-truth car times (session1_center last car 3764.9 s, video 3768.0 s). The first windows used the header rate and so covered only 10.73 h.",
+      "change": "windows are rebuilt with fps = 1000 / (timestamp difference of decoded frames 1 and 2), recorded per view; nothing else changes. The expected total is about 21.46 h.",
+      "submission": "the GPU array is submitted per partition (the cluster refuses a multi-partition request); this changes nothing in the computation"
+    }
+  ]
+}

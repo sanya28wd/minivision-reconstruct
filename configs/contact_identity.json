@@ -1,0 +1,8 @@
+{
+  "cover_fraction": 0.6,
+  "absorb_gap_frames": 2,
+  "max_contact_seconds": 2.0,
+  "release_iou": 0.3,
+  "swap_margin": 0.2,
+  "stationary_widths_per_second": 0.3
+}

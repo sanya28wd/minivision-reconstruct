@@ -1,0 +1,42 @@
+{
+  "format": "minivision.p04-pilot-plan/2",
+  "run_id": "P04 pilot 002: close-up crops, stronger frozen encoder, full fine-tuning",
+  "declared_on": "2026-11-24, after pilot 001 and before any crop, encoder or fine-tuning run",
+  "question": "Do full-resolution close-up crops, a stronger encoder, or end-to-end fine-tuning find crash moments that whole-frame frozen R3D-18 (pilot 001) missed, without excessive false alerts?",
+  "splits": "identical to p04-pilot-001 (train / select / dev / eval_traffic), including the UA-DETRAC session assignment; calibration_candidate and all sealed sources untouched",
+  "windows": "identical to pilot 001: 2.0 s, 16 frames, 0.5 s stride (2.0 s stride for UA training negatives)",
+  "crops": {
+    "proposals": "YOLOv8n (COCO, models/yolov8n.pt) on the window's middle frame at 1280 px, vehicles car/bus/truck/motorcycle with confidence >= 0.15; truth is never used to make crops",
+    "pair_crops": "up to 2 closest vehicle pairs by box gap normalised by mean box height; crop = union box, made square, side x1.5, minimum side 160 source px, clipped to frame; if fewer than 2 vehicles, the up to 2 largest single vehicles with side x3",
+    "tiles": "8 fixed square tiles of side H/2 (2 rows x 4 evenly spaced columns, overlapping), detector-independent",
+    "input": "each crop resized to 224x224, 16 frames, encoder's Kinetics normalisation",
+    "window_score": "maximum crop score in the window"
+  },
+  "crop_labels": {
+    "positive": "crop of a positive window (pilot 001 rule) that contains at least 50% of the released impact box",
+    "negative": "any crop of a negative window (pre-impact or ordinary traffic)",
+    "excluded": "other crops of positive windows, and all excluded windows"
+  },
+  "arms": {
+    "A1": {
+      "encoder": "torchvision r3d_18 Kinetics-400 (models/r3d_18-b3b3357e.pth)",
+      "training": "frozen; logistic head as pilot 001"
+    },
+    "A2": {
+      "encoder": "torchvision mvit_v2_s Kinetics-400 (MViT_V2_S_Weights.KINETICS400_V1)",
+      "training": "frozen; logistic head as pilot 001"
+    },
+    "A3": {
+      "encoder": "the better of A1/A2 by selection average precision",
+      "training": "end-to-end fine-tuning on crop labels: AdamW lr 1e-4 (head 1e-3), weight decay 0.05, batch 16, balanced sampling 1:3 positive:negative, up to 10 epochs, early stopping on selection crop average precision with patience 3, seed 9, mixed precision on one CUDA GPU"
+    }
+  },
+  "head": "as pilot 001 (balanced logistic, LBFGS, L2 grid extended to [0.01, 0.1, 1, 10, 100] because pilot 001 chose the grid edge)",
+  "operating_point": "threshold with highest window-level F1 on selection windows (window score = max crop score)",
+  "evaluation": "identical metrics to pilot 001 on the 40 dev clips and held-out traffic, plus the same subgroups; pilot 001 is the comparison row",
+  "dependencies": "no new package: torchvision 0.20.1 already provides mvit_v2_s and its Kinetics weights (downloaded to HPC scratch with recorded SHA-256); VideoMAE is out of scope without its dependency ticket",
+  "compute": "BITS Sharanga HPC; proposals and frozen features on CPU or GPU nodes as available; A3 on one H100/A100 GPU; all files under /scratch/shivang/incidentdesk only",
+  "amendments": [
+    "2026-11-24, before any run: tiles changed from 2x3 to 2x4 because three H/2 squares do not span a 16:9 frame (1.5H < 1.78H)"
+  ]
+}

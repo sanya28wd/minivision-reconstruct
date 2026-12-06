@@ -1,0 +1,22 @@
+{
+  "format": "minivision.p04-pilot-plan/2",
+  "run_id": "P04 pilot 005: continue A4 with highway negatives at a lower learning rate, timing-aware early stopping",
+  "declared_on": "2026-11-29, after pilot 004 and before any pilot-005 training or scoring",
+  "question": "Starting from A4 (which has the onset timing), does further fine-tuning with the pilot-004 AI City negatives cut long-run false alerts while keeping A4's timing and miss count?",
+  "motivation": "Pilot 004 A5 (trained from Kinetics with AI City negatives) cut AI City false alerts to 13 per hour but stopped at its epoch-1 weights (crop-AP early stopping dominated by easy highway negatives) and lost the onset timing (19 on time, 10 misses).",
+  "data": "exactly the pilot-004 training/selection clips (features-p004-train: pilot-003 onset clips + AI City clips from 40 train / 12 select camera-disjoint videos); same splits, windows and crops; sealed sets untouched",
+  "arm_A6": {
+    "init": "A4 checkpoint (finetune-mvit-onset/best.pt, SHA-256 0e0a82b3...b525), encoder and head",
+    "optimiser": "AdamW, encoder lr 3e-5, head lr 3e-4 (A4 recipe divided by about 3), weight decay 0.05, batch 16 at 1:3, bf16, seed 9",
+    "early_stopping": "on the mean of three selection average precisions: positives vs onset-band negatives, vs AI City negatives, vs all other negatives; epoch 0 (A4 itself) is evaluated first and kept unless training improves this mean; at least 3 epochs, patience 3, at most 10"
+  },
+  "operating_points": {
+    "primary": "threshold with highest window-level F1 on the pilot-003 selection windows under the onset rule (the rule A4 was assessed with, so A4 and A6 are compared under one rule)",
+    "secondary": "same rule with the AI City selection windows added as negatives (as A5), reported only"
+  },
+  "evaluation": "identical to pilot 004: 40 dev clips (hit/early/late/miss, peak, AUROC, no-detector subgroup), UA eval traffic, 4.70 h AI City long false-alarm set with exact Poisson 95% intervals, and the descriptive equal-miss curve",
+  "decision_rule": "A6 (primary threshold) replaces A4 only if all hold: dev misses <= 7, dev on-time hits >= 25, and the upper end of A6's AI City 95% interval is below 54.37 per hour (A4's lower end). Otherwise A4 stays.",
+  "limitations": ["dev clips have been used in pilots 001-004", "AI City camera-disjointness rests on the background match and a visual review"],
+  "dependencies": "none new",
+  "compute": "BITS Sharanga HPC; one H100 for training, GPU array for scoring A6 (A4 scores reused from pilot 004, same crops), CPU for evaluation"
+}

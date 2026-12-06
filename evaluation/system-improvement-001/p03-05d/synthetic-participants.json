@@ -1,0 +1,673 @@
+{
+ "format": "minivision.synthetic-participant-reference/1",
+ "producer": "simulator ground truth (ACCIDENT synthetic)",
+ "frame_rule": "frame = iteration - first base iteration",
+ "plan": "p03-05d-confirm-nofuse.json",
+ "clips_selected": 60,
+ "clips": [
+  {
+   "clip": "Town04_rear-end_rain_36",
+   "annotation_sha256": "516a166a7edf5fe25a789336042380c93885898fa6930e7e1f37c7537c0b13fe",
+   "participant_ids": [
+    449,
+    451
+   ],
+   "impact_frame": 98,
+   "published_accident_frame": 98,
+   "both_boxed_at_exact_impact_frame": true
+  },
+  {
+   "clip": "Town04_rear-end_sunset_36",
+   "annotation_sha256": "8f4ecff0c2d35b8948b9b7ee8aeeefbdd0c43794f419bd25f22857e0183b6331",
+   "participant_ids": [
+    449,
+    451
+   ],
+   "impact_frame": 95,
+   "published_accident_frame": 95,
+   "both_boxed_at_exact_impact_frame": true
+  },
+  {
+   "clip": "Town05_rear-end_night_209",
+   "annotation_sha256": "d38dad952813a1609dfa06ad566b8cdfeab7e5cd6926dc07b6191d96025a93cf",
+   "participant_ids": [
+    800,
+    799
+   ],
+   "impact_frame": 117,
+   "published_accident_frame": 117,
+   "both_boxed_at_exact_impact_frame": true
+  },
+  {
+   "clip": "Town05_rear-end_clear_231",
+   "annotation_sha256": "d9e15b2745f3a67e9ef8d709fc2b532ecb5ae03b444b8ef3c25487a6c60f207c",
+   "participant_ids": [
+    7036,
+    7035
+   ],
+   "impact_frame": 252,
+   "published_accident_frame": 252,
+   "both_boxed_at_exact_impact_frame": true
+  },
+  {
+   "clip": "Town05_rear-end_night_208",
+   "annotation_sha256": "372094fd0594cba2641a1221bf04e6070a71030c65747e41276e36006a2b84c1",
+   "participant_ids": [
+    357,
+    356
+   ],
+   "impact_frame": 187,
+   "published_accident_frame": 187,
+   "both_boxed_at_exact_impact_frame": true
+  },
+  {
+   "clip": "Town04_rear-end_night_40",
+   "annotation_sha256": "35db3e12e554113406aa5fd9631cfbbf447f9222fe18ae623c3bf5f0fa564f93",
+   "participant_ids": [
+    449,
+    451
+   ],
+   "impact_frame": 129,
+   "published_accident_frame": 129,
+   "both_boxed_at_exact_impact_frame": true
+  },
+  {
+   "clip": "Town07_rear-end_clear_48",
+   "annotation_sha256": "f2dcc37e858bddad01039300b69cd497f15a18c941b1e058cc1defa7ade62d6a",
+   "participant_ids": [
+    207,
+    209
+   ],
+   "impact_frame": 139,
+   "published_accident_frame": 139,
+   "both_boxed_at_exact_impact_frame": true
+  },
+  {
+   "clip": "Town05_rear-end_rain_206",
+   "annotation_sha256": "9fb8b2cce28bef70cdda1b6e29c6303e1fa73516938eae0d94f122ecfbfa5bfb",
+   "participant_ids": [
+    3464,
+    3463
+   ],
+   "impact_frame": 232,
+   "published_accident_frame": 232,
+   "both_boxed_at_exact_impact_frame": true
+  },
+  {
+   "clip": "Town04_rear-end_rain_41",
+   "annotation_sha256": "349aada9a1ec0731e4fe86ca58ea142ae436955ce1130892f0643006478c3f53",
+   "participant_ids": [
+    449,
+    451
+   ],
+   "impact_frame": 80,
+   "published_accident_frame": 80,
+   "both_boxed_at_exact_impact_frame": true
+  },
+  {
+   "clip": "Town04_rear-end_night_49",
+   "annotation_sha256": "fbd1e0b5c7f913d1bf1fe6cae45de8e39a64b511d92826b4d64440795857fb25",
+   "participant_ids": [
+    449,
+    451
+   ],
+   "impact_frame": 108,
+   "published_accident_frame": 108,
+   "both_boxed_at_exact_impact_frame": true
+  },
+  {
+   "clip": "Town07_rear-end_rain_28",
+   "annotation_sha256": "0770249a77588ab493109ddc3de10e61c7ff60ec83a09b25a2da4df872b23fbf",
+   "participant_ids": [
+    207,
+    209
+   ],
+   "impact_frame": 172,
+   "published_accident_frame": 172,
+   "both_boxed_at_exact_impact_frame": true
+  },
+  {
+   "clip": "Town07_rear-end_clear_40",
+   "annotation_sha256": "d2abb068bce8d8179acb879f087d6c55a5c4e546ff92580289d87b371ca69b6c",
+   "participant_ids": [
+    207,
+    209
+   ],
+   "impact_frame": 134,
+   "published_accident_frame": 134,
+   "both_boxed_at_exact_impact_frame": true
+  },
+  {
+   "clip": "Town05_rear-end_sunset_227",
+   "annotation_sha256": "cad10f0f4a4ca1a85ca51284f2b4d8160b6b3cc7b4b8fc37e5df4be7b12eb9b2",
+   "participant_ids": [
+    6604,
+    6603
+   ],
+   "impact_frame": 247,
+   "published_accident_frame": 247,
+   "both_boxed_at_exact_impact_frame": true
+  },
+  {
+   "clip": "Town05_rear-end_wet_106",
+   "annotation_sha256": "c74c2a90c7f6d4319656f2369c1a06e372412ce286ef42deb2a8331a21eba0e7",
+   "participant_ids": [
+    356,
+    358
+   ],
+   "impact_frame": 163,
+   "published_accident_frame": 163,
+   "both_boxed_at_exact_impact_frame": true
+  },
+  {
+   "clip": "Town03_head-on_sunset_37",
+   "annotation_sha256": "e283845dbc3cc335e1403ed0586fab963d6266c8baa94e5e925a65fdc4e4c415",
+   "participant_ids": [
+    393,
+    395
+   ],
+   "impact_frame": 97,
+   "published_accident_frame": 97,
+   "both_boxed_at_exact_impact_frame": true
+  },
+  {
+   "clip": "Town06_head-on_night_04",
+   "annotation_sha256": "2d966b82dd6696304f20840b21658a2a76580e4502f74c69c8db56198d3fdd1b",
+   "participant_ids": [
+    7876,
+    7878
+   ],
+   "impact_frame": 271,
+   "published_accident_frame": 271,
+   "both_boxed_at_exact_impact_frame": true
+  },
+  {
+   "clip": "Town05_head-on_rain_48",
+   "annotation_sha256": "2082183b56796bf1d388b58ec2e37ff8d226a5dc559031bf676bf9a11342615b",
+   "participant_ids": [
+    340,
+    342
+   ],
+   "impact_frame": 129,
+   "published_accident_frame": 129,
+   "both_boxed_at_exact_impact_frame": true
+  },
+  {
+   "clip": "Town03_head-on_wet_15",
+   "annotation_sha256": "5e000882613738c9105c6249d030922a67bcbf83f441ae7d9205486ae0750a77",
+   "participant_ids": [
+    385,
+    387
+   ],
+   "impact_frame": 45,
+   "published_accident_frame": 45,
+   "both_boxed_at_exact_impact_frame": true
+  },
+  {
+   "clip": "Town06_head-on_wet_45",
+   "annotation_sha256": "bfd67ee49e8d388dc0e7884c59fb502220734210a4d34a4b536e7d7ccbab0eb7",
+   "participant_ids": [
+    919,
+    921
+   ],
+   "impact_frame": 254,
+   "published_accident_frame": 254,
+   "both_boxed_at_exact_impact_frame": true
+  },
+  {
+   "clip": "Town05_head-on_night_41",
+   "annotation_sha256": "c9b3547fa335a0585abf691b65061acc7c868a13dda4e3bb93a75130179a01a7",
+   "participant_ids": [
+    340,
+    342
+   ],
+   "impact_frame": 99,
+   "published_accident_frame": 99,
+   "both_boxed_at_exact_impact_frame": true
+  },
+  {
+   "clip": "Town06_head-on_wet_50",
+   "annotation_sha256": "6649384ef39d81e4e9c6c1cfb72d9480ff3630d3f2f809b3281fa0993d61d8bb",
+   "participant_ids": [
+    3404,
+    3406
+   ],
+   "impact_frame": 229,
+   "published_accident_frame": 229,
+   "both_boxed_at_exact_impact_frame": true
+  },
+  {
+   "clip": "Town06_head-on_night_24",
+   "annotation_sha256": "981f1a3c17c021792e9fcf18b779c4b83edd6c96e244237533b293e3f01a672a",
+   "participant_ids": [
+    919,
+    921
+   ],
+   "impact_frame": 103,
+   "published_accident_frame": 103,
+   "both_boxed_at_exact_impact_frame": true
+  },
+  {
+   "clip": "Town06_head-on_wet_11",
+   "annotation_sha256": "c15375db1d23faa27343b2f42623357918fabce61c783445aece396777a553b6",
+   "participant_ids": [
+    1912,
+    1914
+   ],
+   "impact_frame": 233,
+   "published_accident_frame": 233,
+   "both_boxed_at_exact_impact_frame": true
+  },
+  {
+   "clip": "Town03_head-on_sunset_11",
+   "annotation_sha256": "1cfb166fb770964772892fe6d362ec69b7c32822856f9a2e033ad1b479dcaadf",
+   "participant_ids": [
+    385,
+    387
+   ],
+   "impact_frame": 54,
+   "published_accident_frame": 54,
+   "both_boxed_at_exact_impact_frame": true
+  },
+  {
+   "clip": "Town06_head-on_clear_24",
+   "annotation_sha256": "3badfcc655a1a1ca50733d46e58629e2682b34a0d6d25c817e83ef9bed16ead1",
+   "participant_ids": [
+    8370,
+    8372
+   ],
+   "impact_frame": 163,
+   "published_accident_frame": 163,
+   "both_boxed_at_exact_impact_frame": true
+  },
+  {
+   "clip": "Town03_head-on_clear_40",
+   "annotation_sha256": "c5416add3817c327aae5f688718bb827e8cec6778a3f7688d0dc4e055bc46af7",
+   "participant_ids": [
+    385,
+    387
+   ],
+   "impact_frame": 89,
+   "published_accident_frame": 89,
+   "both_boxed_at_exact_impact_frame": true
+  },
+  {
+   "clip": "Town06_head-on_wet_02",
+   "annotation_sha256": "437fde73b761ebc49ee5e7a0e4e7a9df1880190d9d3c8b2e21c6a97e1430721d",
+   "participant_ids": [
+    6383,
+    6385
+   ],
+   "impact_frame": 80,
+   "published_accident_frame": 80,
+   "both_boxed_at_exact_impact_frame": true
+  },
+  {
+   "clip": "Town06_head-on_night_47",
+   "annotation_sha256": "1a661bc008a04caa16c72b10327d51e7116fa5a5084069a948e32e9f51e9c34a",
+   "participant_ids": [
+    3901,
+    3903
+   ],
+   "impact_frame": 275,
+   "published_accident_frame": 275,
+   "both_boxed_at_exact_impact_frame": true
+  },
+  {
+   "clip": "Town03_head-on_clear_43",
+   "annotation_sha256": "c11bca907a9fd67c03fd52b700e578d2cd348ff6f3e90fdfa51ffc1cba2a39a5",
+   "participant_ids": [
+    385,
+    224
+   ],
+   "impact_frame": 91,
+   "published_accident_frame": 91,
+   "both_boxed_at_exact_impact_frame": true
+  },
+  {
+   "clip": "Town05_sideswipe_sunset_44",
+   "annotation_sha256": "8880a71e1bf5ba3fff16e8a102c5889c3d60117d817820118fef5f9c438d6ad6",
+   "participant_ids": [
+    290,
+    292
+   ],
+   "impact_frame": 180,
+   "published_accident_frame": 180,
+   "both_boxed_at_exact_impact_frame": true
+  },
+  {
+   "clip": "Town04_sideswipe_clear_00",
+   "annotation_sha256": "980700d106c4370d59f7b3e264c1a11ccdfcdc834ce72c01a48110962f597898",
+   "participant_ids": [
+    449,
+    451
+   ],
+   "impact_frame": 185,
+   "published_accident_frame": 185,
+   "both_boxed_at_exact_impact_frame": true
+  },
+  {
+   "clip": "Town06_sideswipe_night_28",
+   "annotation_sha256": "591ecaba8fa72885d2301b14c62939ed88ae9c4350dee8e6c2da287ffd4f7f2e",
+   "participant_ids": [
+    372,
+    374
+   ],
+   "impact_frame": 338,
+   "published_accident_frame": 338,
+   "both_boxed_at_exact_impact_frame": true
+  },
+  {
+   "clip": "Town05_sideswipe_sunset_36",
+   "annotation_sha256": "d2a37677c31aae481fd34859560c697c97b9edac609d75ee80582a50310a588b",
+   "participant_ids": [
+    290,
+    292
+   ],
+   "impact_frame": 167,
+   "published_accident_frame": 167,
+   "both_boxed_at_exact_impact_frame": true
+  },
+  {
+   "clip": "Town04_sideswipe_sunset_06",
+   "annotation_sha256": "75c2f7fbf5144f2522f0e5672e3b94b77f1cad39bb0cc8be77056ec391165b7e",
+   "participant_ids": [
+    449,
+    451
+   ],
+   "impact_frame": 185,
+   "published_accident_frame": 185,
+   "both_boxed_at_exact_impact_frame": true
+  },
+  {
+   "clip": "Town05_sideswipe_clear_26",
+   "annotation_sha256": "2b2bec70ac8677cede873242d86688611d5b6b7c4d17108446793e1e5c17e92a",
+   "participant_ids": [
+    290,
+    292
+   ],
+   "impact_frame": 188,
+   "published_accident_frame": 188,
+   "both_boxed_at_exact_impact_frame": true
+  },
+  {
+   "clip": "Town05_sideswipe_clear_25",
+   "annotation_sha256": "08765c26b688f0f2ea4daa2727f7554fae520a924e04bd65820b62094059aae1",
+   "participant_ids": [
+    290,
+    292
+   ],
+   "impact_frame": 169,
+   "published_accident_frame": 169,
+   "both_boxed_at_exact_impact_frame": true
+  },
+  {
+   "clip": "Town06_sideswipe_night_29",
+   "annotation_sha256": "4a6c41b6c176f0fde6f7b0f5943e368273fabe22f66e363b8f796d755745e045",
+   "participant_ids": [
+    372,
+    374
+   ],
+   "impact_frame": 264,
+   "published_accident_frame": 264,
+   "both_boxed_at_exact_impact_frame": true
+  },
+  {
+   "clip": "Town04_sideswipe_wet_35",
+   "annotation_sha256": "86cddb314b8bfeabc71876c34135cf44ef87a1cd3bef2212c00a48b07ef23bc8",
+   "participant_ids": [
+    449,
+    451
+   ],
+   "impact_frame": 164,
+   "published_accident_frame": 164,
+   "both_boxed_at_exact_impact_frame": true
+  },
+  {
+   "clip": "Town05_sideswipe_clear_08",
+   "annotation_sha256": "e00dbb9a3b04bf621726481cfc777972d459d4ffd2f8ad0bfbfd066f89c43ceb",
+   "participant_ids": [
+    289,
+    291
+   ],
+   "impact_frame": 187,
+   "published_accident_frame": 187,
+   "both_boxed_at_exact_impact_frame": true
+  },
+  {
+   "clip": "Town05_sideswipe_night_06",
+   "annotation_sha256": "9ed4f7ed64d99e6b20edfb46b3dfa4ac88c579c2c26945d6dbd3cad6e66667dd",
+   "participant_ids": [
+    290,
+    292
+   ],
+   "impact_frame": 112,
+   "published_accident_frame": 112,
+   "both_boxed_at_exact_impact_frame": true
+  },
+  {
+   "clip": "Town04_sideswipe_wet_46",
+   "annotation_sha256": "df523c8d19923ebd8c0894241e207792ba78e2e77ebaf379278d34c5a5e32b86",
+   "participant_ids": [
+    449,
+    451
+   ],
+   "impact_frame": 210,
+   "published_accident_frame": 210,
+   "both_boxed_at_exact_impact_frame": true
+  },
+  {
+   "clip": "Town05_sideswipe_sunset_20",
+   "annotation_sha256": "2a1b181e8502e138141b3e3a7e0206c2d0b6df0a781cc8b3a7d2c3cab129b350",
+   "participant_ids": [
+    290,
+    292
+   ],
+   "impact_frame": 172,
+   "published_accident_frame": 172,
+   "both_boxed_at_exact_impact_frame": true
+  },
+  {
+   "clip": "Town04_sideswipe_night_14",
+   "annotation_sha256": "8d119f477d3b03f0ec6e580e32f5ede4a66a84d83977a8a9bb020a970e0c591e",
+   "participant_ids": [
+    449,
+    451
+   ],
+   "impact_frame": 207,
+   "published_accident_frame": 207,
+   "both_boxed_at_exact_impact_frame": true
+  },
+  {
+   "clip": "Town04_sideswipe_rain_06",
+   "annotation_sha256": "2d11999c37ac4b9eac2a7bf2e13ea5f2832ba5e037573a2dde3d49da381431b4",
+   "participant_ids": [
+    448,
+    450
+   ],
+   "impact_frame": 236,
+   "published_accident_frame": 236,
+   "both_boxed_at_exact_impact_frame": true
+  },
+  {
+   "clip": "Town10HD_t-bone_clear_01",
+   "annotation_sha256": "2f470c1a0d02b86d7d0d9ae8a1cc9c20d2e8f518664fd696a33f19f8f5820af6",
+   "participant_ids": [
+    207,
+    209
+   ],
+   "impact_frame": 81,
+   "published_accident_frame": 81,
+   "both_boxed_at_exact_impact_frame": true
+  },
+  {
+   "clip": "Town03_t-bone_rain_24",
+   "annotation_sha256": "eb561f4c733257c8d94d5f33e82eaf99d2e1c6bb3fdb82d1ba62705e355872df",
+   "participant_ids": [
+    335,
+    337
+   ],
+   "impact_frame": 104,
+   "published_accident_frame": 104,
+   "both_boxed_at_exact_impact_frame": true
+  },
+  {
+   "clip": "Town03_t-bone_night_20",
+   "annotation_sha256": "1a4d47b2795ca75fb78241644edcbe68521d8b12a2d83ed27e6e01be7655e867",
+   "participant_ids": [
+    343,
+    345
+   ],
+   "impact_frame": 96,
+   "published_accident_frame": 96,
+   "both_boxed_at_exact_impact_frame": true
+  },
+  {
+   "clip": "Town03_t-bone_wet_15",
+   "annotation_sha256": "e532a3546a1299aca5d878d079bda71560566e2f2c922f94f4b37ba1569e14b3",
+   "participant_ids": [
+    341,
+    343
+   ],
+   "impact_frame": 103,
+   "published_accident_frame": 103,
+   "both_boxed_at_exact_impact_frame": true
+  },
+  {
+   "clip": "Town03_t-bone_night_08",
+   "annotation_sha256": "b47fab0786dd7e53d65fbf6195313e099f41066f621a9a9a5b66c88ee1bc7965",
+   "participant_ids": [
+    335,
+    337
+   ],
+   "impact_frame": 133,
+   "published_accident_frame": 133,
+   "both_boxed_at_exact_impact_frame": true
+  },
+  {
+   "clip": "Town10HD_t-bone_sunset_40",
+   "annotation_sha256": "09f051a408ceb4cf92d95de831b24bae111672791842f070619b870ce4c8a3c9",
+   "participant_ids": [
+    207,
+    209
+   ],
+   "impact_frame": 124,
+   "published_accident_frame": 124,
+   "both_boxed_at_exact_impact_frame": true
+  },
+  {
+   "clip": "Town03_t-bone_wet_38",
+   "annotation_sha256": "132ec509bf1df2e46179d23df30641fdac8dd05c2cd2aa19f84975ac5654b570",
+   "participant_ids": [
+    335,
+    337
+   ],
+   "impact_frame": 77,
+   "published_accident_frame": 77,
+   "both_boxed_at_exact_impact_frame": true
+  },
+  {
+   "clip": "Town03_t-bone_rain_08",
+   "annotation_sha256": "1b17d0a8522723ba0f1b5b9e3e3fd0fe584d0da3cf6e17bdcca2b45d15875920",
+   "participant_ids": [
+    335,
+    337
+   ],
+   "impact_frame": 135,
+   "published_accident_frame": 135,
+   "both_boxed_at_exact_impact_frame": true
+  },
+  {
+   "clip": "Town03_t-bone_wet_13",
+   "annotation_sha256": "0adfeea41231e6e942835d4ccc375d1137f130842c221fdbc7f12bf5d9eb32a3",
+   "participant_ids": [
+    343,
+    345
+   ],
+   "impact_frame": 123,
+   "published_accident_frame": 123,
+   "both_boxed_at_exact_impact_frame": true
+  },
+  {
+   "clip": "Town03_t-bone_wet_04",
+   "annotation_sha256": "9a52ce5da7cb216f931a21b9107a0843e99179b11b3834cafcaeae2490374bca",
+   "participant_ids": [
+    335,
+    337
+   ],
+   "impact_frame": 129,
+   "published_accident_frame": 129,
+   "both_boxed_at_exact_impact_frame": true
+  },
+  {
+   "clip": "Town10HD_t-bone_clear_23",
+   "annotation_sha256": "36ab3c4c387b0392f24e00aa36bd54463041cf549ac13c75106c4174954bf7b2",
+   "participant_ids": [
+    207,
+    209
+   ],
+   "impact_frame": 58,
+   "published_accident_frame": 58,
+   "both_boxed_at_exact_impact_frame": true
+  },
+  {
+   "clip": "Town10HD_t-bone_sunset_47",
+   "annotation_sha256": "4b2f2365fca0d2eaaf55045dd95a12f0b04f63bd1a13a14bdae3068517539279",
+   "participant_ids": [
+    207,
+    209
+   ],
+   "impact_frame": 116,
+   "published_accident_frame": 116,
+   "both_boxed_at_exact_impact_frame": true
+  },
+  {
+   "clip": "Town03_t-bone_clear_24",
+   "annotation_sha256": "fb82f235308b4ea252f4db955617fb66b579881845783359fde47ce7e49433e8",
+   "participant_ids": [
+    342,
+    344
+   ],
+   "impact_frame": 108,
+   "published_accident_frame": 108,
+   "both_boxed_at_exact_impact_frame": true
+  },
+  {
+   "clip": "Town03_t-bone_clear_51",
+   "annotation_sha256": "ce059d2336fe16b41efa08f8b3544e13c2c4fe973c1c42d69c9ff15b0a72b1e2",
+   "participant_ids": [
+    335,
+    337
+   ],
+   "impact_frame": 92,
+   "published_accident_frame": 92,
+   "both_boxed_at_exact_impact_frame": true
+  },
+  {
+   "clip": "Town10HD_t-bone_sunset_15",
+   "annotation_sha256": "25bdc6054978a49b4c7b945bd09692f90c75656aaab87a8d4fb2a9541e1c1af9",
+   "participant_ids": [
+    207,
+    209
+   ],
+   "impact_frame": 138,
+   "published_accident_frame": 138,
+   "both_boxed_at_exact_impact_frame": true
+  }
+ ],
+ "excluded": [
+  {
+   "clip": "Town04_rear-end_clear_51",
+   "annotation_sha256": "fbf849d4e500a181e0704f0638ac202b7ef82efecd69098b88afa91bccff0beb",
+   "participant_ids": [
+    449,
+    451
+   ],
+   "impact_frame": 62,
+   "published_accident_frame": 62,
+   "both_boxed_at_exact_impact_frame": false,
+   "reason": "participants not both boxed within +-5 frames"
+  }
+ ],
+ "impact_frames_match_published": 59
+}

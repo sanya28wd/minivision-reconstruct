@@ -1,0 +1,3 @@
+DROP TRIGGER workspace_case_approvals_no_truncate ON workspace_case_approvals;
+DROP TRIGGER workspace_case_history_no_truncate ON workspace_case_history;
+ALTER TABLE workspace_cases ADD CONSTRAINT workspace_cases_link_id_fkey FOREIGN KEY(link_id) REFERENCES share_links(link_id);

@@ -29,6 +29,7 @@ from minivision_reconstruct.reconstruction.models import (
     require_child, require_identifier,
 )
 from minivision_reconstruct.reconstruction.storage import verify_hash, write_record
+from minivision_reconstruct.reconstruction.quality import assess_reconstruction, calibration_review, pilot_policy
 from minivision_reconstruct.video.reader import iter_frames
 
 
@@ -225,7 +226,9 @@ def initial_scene(calibration: CalibrationDocument) -> SceneDocument:
     x1, x2, y1, y2 = min(xs), max(xs), min(ys), max(ys)
     if x2 <= x1 or y2 <= y1:
         raise ReconstructionError("Calibration geometry must cover a positive road area.")
-    shapes = tuple(SceneShape(shape_id=f"surface-{feature.feature_id}", kind="surface", points=feature.points, label="") for feature in references if feature.kind == "lane")
+    surfaces = tuple(feature for feature in references if feature.kind == "road_surface")
+    geometry = surfaces if surfaces else tuple(feature for feature in references if feature.kind == "lane")
+    shapes = tuple(SceneShape(shape_id=f"surface-{feature.feature_id}", kind="surface", points=feature.points, label="") for feature in geometry)
     return SceneDocument(
         schema_version="1.0", calibration_id=calibration.calibration_id,
         mode=calibration.mode, display_unit="m" if calibration.mode == "metric" else "relative_units",
@@ -269,6 +272,10 @@ def prepare_reconstruction(cases_root: Path, case_id: str, tracks: TrackInput, c
         _write_jsonl(staged / "replay_frames.jsonl", replay_frames)
         write_record(staged / "scene.json", initial_scene(calibration))
         write_record(staged / "markers.json", MarkerDocument(schema_version="1.0", markers=()))
+        write_record(staged / "quality.json", assess_reconstruction(calibration, calibration_path, observations, pilot_policy()))
+        quality_review = calibration_review(calibration_path, calibration)
+        if quality_review is not None:
+            write_record(staged / "quality_review.json", quality_review)
         used = {frame.source_frame for frame in replay_frames}
         manifest = ReconstructionManifest(
             schema_version="1.0", case_id=case_id, run_id=run_id,

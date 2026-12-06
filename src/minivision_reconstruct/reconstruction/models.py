@@ -7,10 +7,11 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from minivision_reconstruct.domain.errors import EvidenceError
 from minivision_reconstruct.domain.models import ReviewProvenance, TrackStateName
+from minivision_reconstruct.reconstruction.quality_models import QualityReport
 
 
 Point = tuple[float, float]
-ShapeKind = Literal["surface", "marking", "label"]
+ShapeKind = Literal["surface", "marking", "solid_marking", "crossing", "arrow", "label", "island", "sidewalk", "tree", "building"]
 
 
 class ReconstructionError(EvidenceError):
@@ -55,7 +56,7 @@ class ReplayFrame(Artifact):
 class RoadReference(Artifact):
     feature_id: str
     name: str
-    kind: Literal["lane", "stop_line", "crossing", "monitored_zone"]
+    kind: Literal["lane", "stop_line", "crossing", "monitored_zone", "road_surface", "validity_zone"]
     points: tuple[Point, ...]
 
 
@@ -145,6 +146,15 @@ class MarkerRevision(Artifact):
     document: MarkerDocument
 
 
+class ReplayPresentation(Artifact):
+    """Display coordinates derived from the verified calibration, independent of optional imagery."""
+
+    coordinate_space: Literal["image_plane", "road_plane"]
+    vehicle_width: float | None = Field(gt=0)
+    image_to_scene: tuple[tuple[float, float, float], ...]
+    scene_to_image: tuple[tuple[float, float, float], ...]
+
+
 class ReplayBundle(Artifact):
     manifest: ReconstructionManifest
     scene: SceneDocument
@@ -152,6 +162,8 @@ class ReplayBundle(Artifact):
     observations: tuple[Observation, ...]
     source_frames: tuple[SourceFrame, ...]
     replay_frames: tuple[ReplayFrame, ...]
+    quality: QualityReport | None = None
+    presentation: ReplayPresentation | None = None
 
 
 class ExportManifest(Artifact):

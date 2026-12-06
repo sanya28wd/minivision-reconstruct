@@ -1,0 +1,11 @@
+{
+  "experiment": "report-guided-002-appearance",
+  "status": "Exploratory follow-up declared after report-guided-001 increased identity fragmentation; not a held-out validation.",
+  "scope": "Same four complete public development recordings and report-window detection caches as report-guided-001.",
+  "intervention": "Replace the frozen ByteTrack association with configs/botsort_reid_001.json; keep report-window detections, outside-window detector and incident scoring unchanged.",
+  "appearance_limit": "The existing embedding model is an ImageNet classifier, not trained vehicle re-identification. No cross-recording identity is inferred.",
+  "primary_measures": ["human-verified participant keyframe coverage and identity switches", "full-clip contact precision and recall", "false contact alarms on real no-contact recordings"],
+  "diagnostics": ["total identities and available observations are not accuracy", "report all variants without choosing the best per clip"],
+  "adoption": "Apply the same human-reviewed paired metrics and real-negative requirements as plan.json. Preserve original selected app runs until independent review; no automatic adoption.",
+  "sealed_test_footage": "Never opened"
+}

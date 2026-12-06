@@ -1,0 +1,46 @@
+{
+  "format": "minivision.p03-plan/1",
+  "run_id": "P03-02 ByteTrack vs BoT-SORT (no ReID) at 640 px, YOLOv8n",
+  "declared_on": "2026-11-29, before any BoT-SORT run in this programme",
+  "question": "Does BoT-SORT association (no appearance model, no camera-motion compensation) give better identity continuity than the frozen week-3 ByteTrack on fixed-camera traffic, with the same detections?",
+  "sequences": {
+    "validation": [
+      "MVI_39781",
+      "MVI_40732"
+    ],
+    "development_pool": [
+      "MVI_20011",
+      "MVI_20012",
+      "MVI_20032",
+      "MVI_20033",
+      "MVI_20034",
+      "MVI_20035",
+      "MVI_20051",
+      "MVI_20052",
+      "MVI_20061",
+      "MVI_20062",
+      "MVI_20063",
+      "MVI_20064",
+      "MVI_20065",
+      "MVI_39931",
+      "MVI_40871",
+      "MVI_40962",
+      "MVI_40963",
+      "MVI_40981",
+      "MVI_40991",
+      "MVI_40992"
+    ],
+    "note": "UA-DETRAC annotated sequences: the 2 validation-only sequences plus all 20 train-eligible annotated sequences; reserved and excluded camera groups untouched. No tracker parameter is tuned on any of them."
+  },
+  "arms": {
+    "T0": "configs/bytetrack_week3_frozen.json",
+    "T1": "configs/botsort_p03_noreid.json (same high/low/new thresholds, buffer 30, match 0.70; gmc none; with_reid false)"
+  },
+  "detector": "configs/yolov8n_tracking.json (P02 decision)",
+  "metrics": "per sequence and pooled: IDF1, identity switches (last matched), associated-box F1; raw detection identical by construction (checked)",
+  "decision_rule": "T1 is preferred only if pooled IDF1 is at least 1.0 point higher, identity switches are not higher, and IDF1 is higher on at least 15 of the 22 sequences; otherwise ByteTrack stays. ReID (P03-04) is a separate conditional run.",
+  "limitations": [
+    "UA-DETRAC is fixed-camera ordinary traffic; crash-specific continuity (post-contact, overturned vehicles) is assessed later in P03-05 on ACCIDENT impact boxes and synthetic participant IDs",
+    "development sequences were used as detector training data in P02-02 (rejected checkpoint) and as P04 negatives; the tracker itself is not trained"
+  ]
+}

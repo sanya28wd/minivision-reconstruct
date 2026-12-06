@@ -1,0 +1,66 @@
+{
+  "format": "minivision.p03-plan/1",
+  "run_id": "P03-06a: contact-aware identity (offline pass after the tracker)",
+  "declared_on": "2026-12-04, after the owner re-prioritised identity through impact (SYSTEM_IMPROVEMENT_PLAN.md section 11) and after the exploratory 12-clip week8_dev diagnostic (merged boxes 20-26% of participant frames at 640 px); before the contact pass has been run on any video, and before any evaluation clip is selected or opened",
+  "question": "When the detector merges two crashing vehicles into one box, can an offline pass that carries the hidden vehicle on the merged box and re-assigns identities when the boxes separate keep more crash participants' identities across the impact, without wrong identity swaps or harm to ordinary traffic tracking?",
+  "method": {
+    "code": "src/minivision_reconstruct/perception/contact_identity.py (resolve_contacts), unit tests tests/smoke/test_contact_identity.py",
+    "input": "observed/recovered boxes of BoT-SORT with fuse_score off (configs/botsort_p03_noreid_nofuse.json, the P03-05d confirmed candidate) on YOLOv8n detections (configs/yolov8n_tracking.json); the tracker is unchanged",
+    "relink": "a track that ends for good and, within absorb_gap_frames, a new track whose first box covers >= cover_fraction of its last box: the new track continues the old identity",
+    "contact_group": "a box covering >= cover_fraction of the last boxes of tracks that ended within absorb_gap_frames: hidden vehicles get contact_estimated boxes at their position relative to the merged box (at most max_contact_seconds); a new track coming out of the merged box releases the group and identities are assigned by overlap with the estimates (an existing carrier swaps only if the swap fits better by swap_margin)",
+    "states": "observed / contact_estimated / contact_group, each with its source tracker ID; every decision is listed as an event"
+  },
+  "parameters": {
+    "cover_fraction": 0.6,
+    "absorb_gap_frames": 2,
+    "max_contact_seconds": 2.0,
+    "release_iou": 0.3,
+    "swap_margin": 0.2,
+    "stationary_widths_per_second": 0.3
+  },
+  "development": "week8_dev pair clips (12) and the 59 p03_confirm clips may be inspected and used to fix implementation errors or change the parameters above; any change is recorded here as an amendment before the evaluation clips are selected",
+  "evaluation_selection": {
+    "source": "ACCIDENT synthetic metadata-synthetic.csv (Kaggle picekl/accident)",
+    "excluded": "all 40 week8 clips, all 60 p03_confirm clips, type 'single'",
+    "rule": "15 clips per collision type (rear-end, head-on, sideswipe, t-bone) = 60, uniform random with seed 20261204; registered as split p03_06_eval (development_allowed=true for this evaluation only); participants and impact frame by the P03-05d rule, with the same +-5 frame exclusion",
+    "frames": "impact - 3 s to impact + 2 s, as P03-05"
+  },
+  "metrics": {
+    "primary": "participants kept across impact (P03-05a rule: majority matched identity in [impact-1 s, impact) equals that in (impact, impact+1 s], IoU >= 0.5), counting observed and contact_estimated boxes",
+    "secondary": [
+      "the same counting observed boxes only (identity links applied, estimates not counted)",
+      "wrong swaps: participants whose after-impact identity equals the partner's before-impact identity",
+      "coverage and switches per participant, as P03-05a",
+      "event counts (relink, merge, release, unresolved)"
+    ],
+    "ordinary_traffic": "the cached P03-05c botsort_nofuse tracks of the UA-DETRAC sequences, rescored with the P03-02 identity scorer (plan p03-02-trackers-ua.json; the before score must reproduce P03-05c pooled IDF1 0.8188) before and after the contact pass (contact_estimated boxes counted as predictions; contact_group boxes not)"
+  },
+  "decision_rule": "The contact pass becomes the P03-06 identity candidate if all hold on the evaluation clips: (1) participants kept across impact rise by at least 8 percentage points over the tracker alone; (2) one-sided exact McNemar test on paired participants p < 0.05; (3) wrong swaps rise by at most 2; and on UA-DETRAC (4) pooled IDF1 falls by at most 0.5 points. Otherwise the tracker alone stays. App adoption only through the integration gate (Joseph's approval).",
+  "product_note": "contact_estimated boxes are displayed as estimates, never as observations; contact_group boxes are labelled as merged vehicles",
+  "limitations": [
+    "synthetic CARLA crashes; real crashes have no per-vehicle identity truth (the real impact-region proxy is reported only in P03-06c)",
+    "vehicles the detector never sees are not helped (P03-06d)",
+    "participants within a clip are not independent; per-clip counts are reported alongside"
+  ],
+  "amendment_1": {
+    "recorded": "2026-12-04, after the first UA-DETRAC traffic rescoring and before the contact pass was run on any crash clip",
+    "finding": "with the declared parameters the pass lowers pooled UA IDF1 from 0.8188 to 0.7862 (-3.27 points; switches 2194 -> 2928). Ordinary occlusions trigger 34-168 merges per sequence, most never released (unresolved), and the carrier-relative estimates of hidden vehicles are wrong when the hidden vehicle keeps moving on its own",
+    "data_split": "all 22 UA sequences were seen once with v1. From now on design choices use only subset A (13: MVI_20011-20065). The ordinary-traffic condition (4) is judged on subset B (9: MVI_39781, 39931, 40732, 40871, 40962, 40963, 40981, 40991, 40992), whose v1 numbers have been seen but which is not used for any further choice",
+    "changes": [
+      "released groups: a hidden vehicle's boxes during contact are interpolated between its last box before merging and the box it is assigned at release (offline), instead of riding on the carrier",
+      "unresolved groups: estimates are kept only if the carrier is stationary over the group (centre moves less than stationary_widths_per_second x its width per second, default 0.3); otherwise no estimate is produced and the vehicle is a gap",
+      "parameter stationary_widths_per_second = 0.3 added"
+    ]
+  },
+  "outcome": {
+    "recorded": "2026-12-04",
+    "status": "stopped at development; no evaluation clips were selected or opened",
+    "development_results": {
+      "week8_dev (15 clips, 30 participants)": "kept 6 -> 6",
+      "p03_confirm (59 clips, 118 participants)": "kept 34 -> 33 (gained 1, lost 2); tracker baseline reproduces P03-05d exactly",
+      "UA subset A": "IDF1 0.8323 -> 0.8170 with estimates; 0.8323 -> 0.8323 with identity changes only"
+    },
+    "reason": "the tracker covers only 19-29% of crash participants' frames within +-2 s of impact, so most participants have no track to carry through contact; estimated boxes add many false boxes in ordinary traffic (probably duplicate part-vehicle detections inside a whole-vehicle box)",
+    "consequence": "P03-06d (getting crash vehicles detected and tracked at all) moves before P03-06a/b; the contact pass may be re-tested once participant coverage is higher, under a new declaration and on fresh clips"
+  }
+}

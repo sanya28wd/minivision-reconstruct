@@ -1,0 +1,37 @@
+<section class="case-replay-section" data-case-replay data-frame="{{ frame }}" data-track="{{ request.query_params.get('track', '') }}" data-base="/cases/{{ case.case_id }}/replay/{{ case.result.reconstruction_run }}" data-scene="{{ case.result.scene_revision }}" data-marker="{{ case.result.marker_revision }}" data-editable="{{ 'yes' if case.stage in ['ready', 'package_pending'] and not case.busy else 'no' }}">
+  <div class="panel-heading"><div><h2>Evidence reconstruction</h2><p>{% if case.result.coordinate_unit == 'm' %}Camera and road-plane replay{% elif case.result.calibration and case.result.calibration.features %}Camera and inferred road layout{% else %}Camera and image-space replay{% endif %} · Exact source frames · {{ case.result.coordinate_unit or 'Relative units' }}</p></div><span class="status-tag">{{ case.result.reconstruction_run }}</span></div>
+  <p class="small-note">Road geometry follows the selected calibration. Vehicle icons are symbolic; no speed is inferred. Track IDs may fragment or switch. Confirm measured reference dimensions before interpreting metric scale.</p>
+  <p class="small-note">Use video-report evidence to add its cited contact times and participant descriptions to the reconstruction timeline. Report-guided markers require review; they do not establish vehicle identity or independent agreement.</p>
+  {% include "case_incident_description.html" %}
+  {% include "case_temporal.html" %}
+  {% set feedback = case.result.observations | selectattr('kind', 'equalto', 'reconstruction_report_guidance') | list %}
+  {% if feedback %}
+  <section class="product-panel compact-panel">
+    <h3>Video-report review windows</h3>
+    <p class="small-note">The report’s cited times and participant descriptions are saved in the timeline markers below. Review these source frames to check the reconstruction. Participant identities and contact remain unverified; guided output depends on the report.</p>
+    <ol class="event-list">{% for window in feedback[-1].windows %}<li><button type="button" class="time-seek case-replay-seek" data-frame="{{ window.first_frame }}">{{ '%.3f'|format(window.start_seconds) }} s</button><div><strong>Review through {{ '%.3f'|format(window.end_seconds) }} s</strong><p>Source frames {{ window.first_frame }}–{{ window.last_frame }} · Unreviewed video evidence</p></div></li>{% endfor %}</ol>
+  </section>
+  {% endif %}
+  <div id="case-native-replay" aria-label="MiniVision reconstruction workspace"></div>
+  {% if pending_replay %}<section class="product-panel compact-panel"><h3>Recover pending replay action</h3><p>Recovery uses the original saved inputs. Use this after a connection loss or page reload to confirm the pending {{ pending_replay.worker_request.action | replace('_', ' ') }} action.</p><form method="post" class="product-form" action="/cases/{{ case.case_id }}/replay/{{ case.result.reconstruction_run }}/recover">{{ review_fields() }}<button class="product-button">Recover saved action</button></form></section>{% endif %}
+  <div class="product-panel compact-panel replay-save-panel">
+    <div class="panel-heading"><div><h3>Saved scene & report evidence</h3><p>Save scene or marker edits in the workspace above, then update the report’s evidence bundle.</p></div></div>
+    <form id="case-replay-selection" class="replay-revisions product-form">
+      <label>Scene revision<select name="scene_revision"><option value="{{ case.result.scene_revision }}">{{ case.result.scene_revision }}</option></select></label>
+      <label>Marker revision<select name="marker_revision"><option value="{{ case.result.marker_revision }}">{{ case.result.marker_revision }}</option></select></label>
+      <button type="button" class="product-button secondary" id="case-replay-load">Inspect selected revisions</button>
+    </form>
+    <form id="case-replay-write" data-replay-form method="post" class="product-form">
+      <fieldset{% if case.busy or case.stage not in ['ready', 'package_pending'] %} disabled{% endif %}>
+        {{ review_fields() }}
+        <div class="replay-export-actions"><button class="product-button secondary" type="submit" name="action" value="report_guidance">Use video-report evidence</button><button class="product-button" type="submit" name="action" value="export_attach">Update report evidence</button><button class="product-button secondary" type="submit" name="action" value="reconstruction_export">Export replay videos</button><button class="product-button secondary" type="submit" name="action" value="snapshot_request">Export current frame PNG</button></div>
+      </fieldset>
+    </form>
+    <p id="case-replay-status" class="small-note" role="status" aria-live="polite">Loading the full reconstruction workspace…</p>
+    <button type="button" id="case-replay-retry" class="product-button secondary" hidden>Retry pending action</button>
+    <div id="case-replay-downloads" class="replay-downloads"></div>
+    <a href="/cases/{{ case.case_id }}?tab=report" class="back-link">Continue to evidence report →</a>
+  </div>
+</section>
+
+<section class="product-panel compact-panel replay-timeline"><h2>Automatic tracking proposals</h2><p class="small-note">These are unconfirmed detector outputs, not final incident classifications.</p><details{% if not incident_description %} open{% endif %}><summary>Inspect {{ case.result.events | length }} original proposals</summary><p class="small-note">Select a candidate to inspect its exact source frame. Candidates require review; box overlap alone does not establish a collision.</p><ol class="event-list">{% for event in case.result.events %}<li><button type="button" class="time-seek case-replay-seek" data-frame="{{ event.peak_frame }}">{{ '%.3f'|format(event.peak_time) }} s</button><div><strong>{% if incident_description and incident_description.producer_event_id == event.event_id %}Disputed original tracker proposal: {{ event.event_type | replace('_',' ') }}{% else %}{{ event.event_type | replace('_',' ') | capitalize }}{% endif %}</strong><p>Tracks {{ event.track_ids | join(', ') }} · Source frame {{ event.peak_frame }}</p><small>Window {{ event.time_window[0] }}–{{ event.time_window[1] }} s · Uncertainty {{ event.location_uncertainty }} {{ event.unit }}</small></div></li>{% else %}<li class="empty-events">No event candidates were produced. This does not establish that no incident occurred.</li>{% endfor %}</ol></details></section>

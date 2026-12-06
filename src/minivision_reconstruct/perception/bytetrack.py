@@ -1,4 +1,4 @@
-"""Thin, explicit connector around Ultralytics' ByteTrack implementation."""
+"""Thin, explicit connector around Ultralytics' ByteTrack and BoT-SORT implementations."""
 
 from dataclasses import asdict
 from types import SimpleNamespace
@@ -44,12 +44,20 @@ class ByteTrackConnector:
     """Stateful external-system connector that emits typed, per-frame track states."""
 
     def __init__(self, configuration: TrackerConfiguration) -> None:
+        settings = asdict(configuration)
         try:
-            from ultralytics.trackers.byte_tracker import BYTETracker
+            if configuration.tracker_type == "botsort":
+                from ultralytics.trackers.bot_sort import BOTSORT
 
-            self._tracker = BYTETracker(SimpleNamespace(**asdict(configuration)))
+                settings.update(model=configuration.reid_weights_path, device=configuration.reid_device)
+                self._tracker = BOTSORT(SimpleNamespace(**settings))
+            else:
+                from ultralytics.trackers.byte_tracker import BYTETracker
+
+                self._tracker = BYTETracker(SimpleNamespace(**settings))
         except Exception as error:
-            raise TrackingError(f"Could not initialize Ultralytics ByteTrack: {error}") from error
+            raise TrackingError(f"Could not initialize Ultralytics {configuration.tracker_type}: {error}") from error
+        self._uses_image = configuration.tracker_type == "botsort"
         self._previous_lost_ids: set[int] = set()
 
     def update(
@@ -59,14 +67,18 @@ class ByteTrackConnector:
         run_id: str,
         frame_number: int,
         timestamp_seconds: float,
+        image: np.ndarray | None = None,
     ) -> tuple[TrackRecord, ...]:
-        """Associate one frame of supported detections and expose observed/lost/recovered states."""
+        """Associate one frame of supported detections and expose observed/lost/recovered states.
+
+        BoT-SORT uses the source frame for appearance (ReID) and camera-motion compensation; ByteTrack ignores it.
+        """
         supported = tuple(detection for detection in detections if detection.label in SUPPORTED_CLASS_NAMES)
         batch = DetectionBatch(supported)
         try:
-            output = self._tracker.update(batch)
+            output = self._tracker.update(batch, image) if self._uses_image else self._tracker.update(batch)
         except Exception as error:
-            raise TrackingError(f"ByteTrack failed for case '{case_id}', frame {frame_number}: {error}") from error
+            raise TrackingError(f"Tracker failed for case '{case_id}', frame {frame_number}: {error}") from error
         records = [self._active_record(row, supported, case_id, run_id, frame_number, timestamp_seconds) for row in output]
         active_ids = {record.track_id for record in records}
         lost_records = [self._lost_record(track, case_id, run_id, frame_number, timestamp_seconds) for track in self._tracker.lost_stracks]
