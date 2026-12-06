@@ -1,0 +1,202 @@
+{#- Officer incident report. Every finding keeps its source, citation and review status; fault comes only from
+    the rule engine's reviewed facts, and reconstruction output stays a proposal. -#}
+{%- macro clock(seconds) -%}{{ '%02d:%04.1f'|format((seconds // 60)|int, seconds % 60) }}{%- endmacro -%}
+{%- macro source_ref(citation) -%}{% if citation %}<span class="ir-cite"><span class="ir-cite__view">{{ citation.view }}</span><span>{{ clock(citation.seconds) }}</span>{% if citation.frame is not none %}<span>frame {{ citation.frame }}</span>{% endif %}{% if citation.url and not print_view %}<a href="{{ citation.url }}">Open evidence ↗</a>{% endif %}</span>{% endif %}{%- endmacro -%}
+{%- macro source_tag(source) -%}<span class="ir-tag ir-tag--{{ 'recon' if 'Reconstruction' in source else 'video' if 'Video' in source or 'video' in source else 'ai' if 'AI' in source or 'Codex' in source or 'Claude' in source else 'neutral' }}">{{ source }}</span>{%- endmacro -%}
+{%- macro fault_chip(colour, label) -%}<span class="ir-fault ir-fault--{{ colour or 'grey' }}"><span class="ir-fault__dot"></span>{{ label }}</span>{%- endmacro -%}
+{%- set rules = brief.rule_assessments or [] -%}
+{%- set fines = brief.fines or [] -%}
+{%- set alerts = brief.proximity_alerts or [] -%}
+{%- set combined = brief.combined_evidence -%}
+{%- set fault_by_party = {} -%}{%- for rule in rules %}{% if rule.party %}{% set _ = fault_by_party.update({rule.party: rule}) %}{% endif %}{% endfor -%}
+{%- set priced = fines | selectattr('aed') | list -%}
+<article class="ir">
+  <header class="ir-hero">
+    <div class="ir-hero__top">
+      <p class="ir-eyebrow">Traffic incident examination report</p>
+      <span class="ir-draft"><span class="ir-draft__dot"></span>{{ brief.outcome }}</span>
+    </div>
+    <h2 class="ir-hero__title">{{ brief.heading }}</h2>
+    <dl class="ir-meta">
+      {% if brief.reference %}<div><dt>Case reference</dt><dd class="ir-mono">{{ brief.reference.case_code }}</dd></div>{% endif %}
+      <div><dt>Camera</dt><dd>{{ brief.recording }}</dd></div>
+      <div><dt>Recording</dt><dd>{{ brief.duration }}</dd></div>
+      {% if brief.reference and brief.reference.received %}<div><dt>Received</dt><dd>{{ brief.reference.received }}</dd></div>{% endif %}
+      {% if brief.reference %}<div><dt>Evidence fingerprint</dt><dd class="ir-mono">{{ brief.reference.fingerprint }}…</dd></div>{% endif %}
+    </dl>
+  </header>
+
+  <section class="ir-verdict" aria-label="Summary of findings">
+    <div class="ir-verdict__finding">
+      <p class="ir-label">Incident finding</p>
+      {%- set analysed = combined.video_analysis not in ['No valid matching video-analysis output', 'Processing'] %}
+      <p class="ir-verdict__status">{{ combined.video_analysis if analysed else 'Finding pending · under examination' }}</p>
+      <p class="ir-verdict__summary">{{ brief.summary }}</p>
+      <dl class="ir-verdict__methods">
+        <div><dt>Reconstruction model</dt><dd>{{ combined.reconstruction }}</dd></div>
+        <div><dt>Gemini video analysis</dt><dd>{{ combined.video_analysis }}</dd></div>
+      </dl>
+    </div>
+    <div class="ir-verdict__fault">
+      <p class="ir-label">Fault status · per party</p>
+      {% if rules %}
+      <ul class="ir-fault-list">{% for rule in rules %}<li><span class="ir-fault-list__party">{{ rule.party or 'Party ' ~ loop.index }}</span>{{ fault_chip(rule.colour, rule.status) }}</li>{% endfor %}</ul>
+      <p class="ir-fine-print">Rule-engine advisory from reviewed video facts. The officer confirms or overrides each status.</p>
+      {% else %}
+      <div class="ir-fault-empty">{{ fault_chip('grey', 'Not determined by this report') }}<p>Fault is assessed only from video-analysis facts read by the rule engine. No matching analysis has been supplied for this recording.</p></div>
+      {% endif %}
+    </div>
+  </section>
+
+  {% if brief.best_findings %}
+  <section class="ir-section ir-best" aria-label="Combined findings">
+    <header class="ir-section__head"><h3>Combined findings · best evidence for each question</h3></header>
+    <p class="ir-muted">Each question is answered by the model that is stronger at it and cross-checked by the other model. Disagreements are shown, never voted away. All rows are drafts for officer review.</p>
+    <div class="ir-best__table-wrap"><table class="ir-best__table">
+      <thead><tr><th scope="col">Question</th><th scope="col">Answer</th><th scope="col">Answered by</th><th scope="col">Cross-check</th></tr></thead>
+      <tbody>{% for row in brief.best_findings %}<tr class="ir-best__row ir-best__row--{{ row.agreement }}">
+        <th scope="row">{{ row.question }}</th>
+        <td><strong>{{ row.answer }}</strong>{{ source_ref(row.citation) }}</td>
+        <td><span class="ir-pill{{ ' ir-pill--amber' if row.agreement == 'differ' else '' }}">{{ row.method }}</span><p class="ir-muted">{{ row.reason }}</p></td>
+        <td><span class="ir-best__agreement">{{ {'agree':'Agrees','differ':'Differs · review','one_model':'Single model','none':'—'}[row.agreement] }}</span><p class="ir-muted">{{ row.cross_check }}</p></td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+  </section>
+  {% endif %}
+
+  <ul class="ir-stats" aria-label="Key figures">
+    <li><span class="ir-stats__value">{{ brief.parties | length }}</span><span class="ir-stats__label">Road users described</span></li>
+    <li><span class="ir-stats__value">{{ brief.sequence | length }}</span><span class="ir-stats__label">Cited moments</span></li>
+    <li><span class="ir-stats__value">{% if fines %}{{ fines | length }}{% else %}—{% endif %}</span><span class="ir-stats__label">Violations mapped</span></li>
+    <li><span class="ir-stats__value">{% if priced and priced | length == fines | length %}{{ '{:,}'.format(priced | sum(attribute='aed')) }}{% else %}—{% endif %}</span><span class="ir-stats__label">Fines · AED</span></li>
+  </ul>
+
+  {% if brief.incident_description %}
+  <section class="ir-callout">
+    <p class="ir-label">{{ brief.incident_description.status }}</p>
+    <p>{{ brief.incident_description.text }}</p>
+    <div class="ir-row">{{ source_tag(brief.incident_description.source) }}{{ source_ref(brief.incident_description.citation) }}</div>
+    <p class="ir-fine-print">This description does not determine liability or constitute officer approval.</p>
+  </section>
+  {% endif %}
+
+  <section class="ir-section">
+    <header class="ir-section__head"><span class="ir-section__no">01</span><h3>Vehicles and road users</h3></header>
+    {% if brief.parties %}
+    <div class="ir-parties">{% for party in brief.parties %}{% set fault = fault_by_party.get(party.text) %}
+      <article class="ir-party{% if fault %} ir-party--{{ fault.colour }}{% endif %}">
+        <div class="ir-party__head"><span class="ir-party__badge">{{ 'ABCDEFGHIJ'[loop.index0] if loop.index0 < 10 else loop.index }}</span>{% if fault %}{{ fault_chip(fault.colour, fault.status) }}{% endif %}</div>
+        <h4>{{ party.text }}</h4>
+        <div class="ir-row">{{ source_tag(party.source) }}<span class="ir-muted">{{ party.status }}</span></div>
+        {{ source_ref(party.citation) }}
+      </article>{% endfor %}
+    </div>
+    {% else %}
+    <p class="ir-empty">Vehicle identities have not been established. Inspect the original footage and confirm the participants before attributing an action.</p>
+    {% endif %}
+  </section>
+
+  <section class="ir-section">
+    <header class="ir-section__head"><span class="ir-section__no">02</span><h3>What happened · timeline</h3></header>
+    {% if brief.sequence %}
+    <ol class="ir-timeline">{% for item in brief.sequence %}
+      <li class="ir-timeline__item">
+        <span class="ir-timeline__time">{{ clock(item.citation.seconds) if item.citation else '—' }}</span>
+        <div class="ir-timeline__body">
+          <p>{{ item.text }}</p>
+          <div class="ir-row">{{ source_tag(item.source) }}<span class="ir-muted">{{ item.status }}</span>{% if item.citation and item.citation.frame is not none %}<span class="ir-muted">frame {{ item.citation.frame }}</span>{% endif %}{% if item.citation and item.citation.url and not print_view %}<a class="ir-link" href="{{ item.citation.url }}">Open evidence ↗</a>{% endif %}</div>
+        </div>
+      </li>{% endfor %}
+    </ol>
+    {% else %}
+    <p class="ir-empty">No event candidates are available for an incident sequence. This does not establish that no collision occurred.</p>
+    {% endif %}
+    {% if brief.stills and not print_view %}
+    <div class="ir-stills">{% for moment in brief.stills %}
+      <figure>
+        <a href="{{ moment.url }}"><img src="/cases/{{ case.case_id }}/frame?frame={{ moment.frame }}" alt="{{ moment.view }} at {{ '%.1f'|format(moment.seconds) }} seconds, source frame {{ moment.frame }}" loading="lazy"></a>
+        <figcaption><span class="ir-mono">{{ clock(moment.seconds) }}</span> · frame {{ moment.frame }}</figcaption>
+      </figure>{% endfor %}
+    </div>
+    {% endif %}
+  </section>
+
+  <section class="ir-section">
+    <header class="ir-section__head"><span class="ir-section__no">03</span><h3>Fault analysis</h3></header>
+    {% if rules %}
+    <div class="ir-rules">{% for rule in rules %}
+      <article class="ir-rule ir-rule--{{ rule.colour }}">
+        <div class="ir-rule__head"><h4>{{ rule.party or 'Party ' ~ loop.index }}</h4>{{ fault_chip(rule.colour, rule.status) }}</div>
+        <p>{{ rule.text }}</p>
+        {% if rule.legal_references %}<ul class="ir-legal">{% for reference in rule.legal_references %}<li>{{ reference }}</li>{% endfor %}</ul>{% endif %}
+        {{ source_ref(rule.citation) }}
+      </article>{% endfor %}
+    </div>
+    <p class="ir-fine-print">Advisory findings from the report's rule engine · Dubai Police form colours · officer determination pending.</p>
+    {% else %}
+    <p class="ir-empty">No fault assessment is available. The rule engine needs a valid video analysis of this exact recording; reconstruction proposals alone never set a fault status.</p>
+    {% endif %}
+  </section>
+
+  <section class="ir-section">
+    <header class="ir-section__head"><span class="ir-section__no">04</span><h3>Violations, fines and black points</h3></header>
+    {% if fines %}
+    <div class="ir-table-wrap"><table class="ir-table">
+      <thead><tr><th>Party</th><th>Violation</th><th>Item</th><th class="ir-num">AED</th><th class="ir-num">Black points</th><th class="ir-num">Impound</th></tr></thead>
+      <tbody>{% for fine in fines %}
+        <tr>
+          <td>{{ fine.party }}</td>
+          <td>{{ fine.offence }}{% if fine.provisional %} <span class="ir-pill ir-pill--amber">Provisional</span>{% endif %}{% if fine.source_url and not print_view %} <a class="ir-link" href="{{ fine.source_url }}" target="_blank" rel="noopener">Source ↗</a>{% endif %}</td>
+          <td class="ir-mono">{{ fine.item_number }}</td>
+          <td class="ir-num">{{ '{:,}'.format(fine.aed) if fine.aed is not none else '—' }}</td>
+          <td class="ir-num">{{ fine.black_points if fine.black_points is not none else '—' }}</td>
+          <td class="ir-num">{{ fine.impound_days ~ ' days' if fine.impound_days else '—' }}</td>
+        </tr>{% endfor %}
+      </tbody>
+    </table></div>
+    <p class="ir-fine-print">Figures cite the official schedule (MR 178/2017 as amended; Decree-Law 14/2024). Provisional rows rest on secondary sources.</p>
+    {% else %}
+    <p class="ir-empty">No violation has been mapped to an official fine schedule for this recording.</p>
+    {% endif %}
+  </section>
+
+  <section class="ir-section">
+    <header class="ir-section__head"><span class="ir-section__no">05</span><h3>Combined evidence · two independent models</h3></header>
+    <p class="ir-combined-label">{{ combined.label }}</p>
+    <div class="ir-methods">
+      <article class="ir-method"><p class="ir-label">Reconstruction model</p><p class="ir-method__value">{{ combined.reconstruction }}</p><p class="ir-muted">Tracks every road user's movement in the fixed camera view.</p></article>
+      <article class="ir-method"><p class="ir-label">Gemini video analysis</p><p class="ir-method__value">{{ combined.video_analysis }}</p><p class="ir-muted">Describes parties, actions and contact from the same recording.</p></article>
+    </div>
+    {% if combined.same_event and combined.same_event != 'not_applicable' %}<p class="ir-banner ir-banner--{{ combined.same_event }}">{{ combined.same_event_detail }}</p>{% endif %}
+    {% for difference in combined.disagreements %}<p class="ir-banner ir-banner--different_time">{{ difference }}</p>{% endfor %}
+    <p>{{ combined.summary }}</p>
+    {% if brief.comparison %}
+    <ul class="ir-checks">{% for item in brief.comparison %}<li><span class="ir-pill">{{ item.status }}</span><span>{{ item.text }}</span>{{ source_ref(item.citation) }}</li>{% endfor %}</ul>
+    {% endif %}
+    <div class="ir-channels">{% for channel in brief.channels %}<div><strong>{{ channel.name }}</strong><span class="ir-pill">{{ channel.state }}</span><p class="ir-muted">{{ channel.description }}</p></div>{% endfor %}</div>
+  </section>
+
+  <section class="ir-section ir-officer">
+    <header class="ir-section__head"><span class="ir-section__no">06</span><h3>Officer assessment</h3></header>
+    <p>No officer-approved liability decision is recorded in this draft. Review the cited evidence and the open points below before completing a finding.</p>
+    <ul class="ir-checklist">{% for step in brief.next_steps %}<li>{{ step }}</li>{% endfor %}</ul>
+    <div class="ir-signoff">
+      <div><span>Examining officer</span></div>
+      <div><span>Rank · badge no.</span></div>
+      <div><span>Signature</span></div>
+      <div><span>Date</span></div>
+    </div>
+  </section>
+
+  <section class="ir-section ir-appendix">
+    <header class="ir-section__head"><span class="ir-section__no">A</span><h3>Appendix · limits and proximity alerts</h3></header>
+    <ul class="ir-limits">{% for limitation in brief.limitations %}<li>{{ limitation }}</li>{% endfor %}</ul>
+    {% if alerts %}
+    <details class="ir-alerts">
+      <summary>{{ alerts | length }} proximity alert{{ 's' if alerts | length != 1 }} from the tracker · not findings</summary>
+      <p class="ir-muted">The tracker flags moments where two road users come close in the image. Most are lost or swapped track identities rather than incidents, so they are listed for completeness and never counted as collisions.</p>
+      <ol>{% for alert in alerts %}<li><span class="ir-mono">{{ clock(alert.citation.seconds) if alert.citation else '—' }}</span><span>{{ alert.text }}</span>{% if alert.citation and alert.citation.url and not print_view %}<a class="ir-link" href="{{ alert.citation.url }}">Open ↗</a>{% endif %}</li>{% endfor %}</ol>
+    </details>
+    {% endif %}
+  </section>
+</article>

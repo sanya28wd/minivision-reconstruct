@@ -1,0 +1,1134 @@
+{
+ "covered": [
+  {
+   "scene": "Red light",
+   "catalogue_rows": [
+    "C43"
+   ],
+   "rule_id": "mr130-1997-art-25-red",
+   "article": "MR 130/1997 Art. 25(1)",
+   "legal_source": "MR 130/1997 (unofficial translation)",
+   "engine_requires": [
+    "approach_control_faced",
+    "conflict_zone_type",
+    "movement",
+    "officer_directing_traffic",
+    "party_type",
+    "relative_position_of_other",
+    "signal_state_when_crossing_stop_line"
+   ],
+   "rule_specific": [
+    "relative_position_of_other",
+    "signal_state_when_crossing_stop_line"
+   ],
+   "engine_gates": [
+    "approach_control_faced",
+    "conflict_zone_type",
+    "movement",
+    "officer_directing_traffic",
+    "party_type"
+   ],
+   "catalogue_lists_but_engine_does_not_require": [],
+   "engine_requires_but_catalogue_does_not_list": [
+    "relative_position_of_other"
+   ],
+   "catalogue_gaps": []
+  },
+  {
+   "scene": "Stop sign at a crossing junction",
+   "catalogue_rows": [
+    "C46"
+   ],
+   "rule_id": "mr130-1997-art-27-signs",
+   "article": "MR 130/1997 Art. 1(3), 27",
+   "legal_source": "MR 130/1997 (unofficial translation)",
+   "engine_requires": [
+    "approach_control_faced",
+    "conflict_zone_type",
+    "movement",
+    "officer_directing_traffic",
+    "party_type",
+    "relative_position_of_other"
+   ],
+   "rule_specific": [
+    "relative_position_of_other"
+   ],
+   "engine_gates": [
+    "approach_control_faced",
+    "conflict_zone_type",
+    "movement",
+    "officer_directing_traffic",
+    "party_type"
+   ],
+   "catalogue_lists_but_engine_does_not_require": [],
+   "engine_requires_but_catalogue_does_not_list": [],
+   "catalogue_gaps": []
+  },
+  {
+   "scene": "Give-way sign at a crossing junction",
+   "catalogue_rows": [
+    "C46"
+   ],
+   "rule_id": "mr130-1997-art-27-signs",
+   "article": "MR 130/1997 Art. 1(3), 27",
+   "legal_source": "MR 130/1997 (unofficial translation)",
+   "engine_requires": [
+    "approach_control_faced",
+    "conflict_zone_type",
+    "movement",
+    "officer_directing_traffic",
+    "party_type",
+    "relative_position_of_other"
+   ],
+   "rule_specific": [
+    "relative_position_of_other"
+   ],
+   "engine_gates": [
+    "approach_control_faced",
+    "conflict_zone_type",
+    "movement",
+    "officer_directing_traffic",
+    "party_type"
+   ],
+   "catalogue_lists_but_engine_does_not_require": [],
+   "engine_requires_but_catalogue_does_not_list": [],
+   "catalogue_gaps": []
+  },
+  {
+   "scene": "Equal roads, traffic from the left",
+   "catalogue_rows": [
+    "C47"
+   ],
+   "rule_id": "decree-law-14-2024-art-6-priority-left-equal",
+   "article": "Art. 6",
+   "legal_source": "Federal Decree-Law No. 14 of 2024",
+   "engine_requires": [
+    "approach_control_faced",
+    "conflict_zone_type",
+    "movement",
+    "officer_directing_traffic",
+    "party_type",
+    "relative_position_of_other"
+   ],
+   "rule_specific": [
+    "relative_position_of_other"
+   ],
+   "engine_gates": [
+    "approach_control_faced",
+    "conflict_zone_type",
+    "movement",
+    "officer_directing_traffic",
+    "party_type"
+   ],
+   "catalogue_lists_but_engine_does_not_require": [],
+   "engine_requires_but_catalogue_does_not_list": [],
+   "catalogue_gaps": []
+  },
+  {
+   "scene": "Entering from a side road",
+   "catalogue_rows": [
+    "C49"
+   ],
+   "rule_id": "mr130-1997-art-43-60-entry",
+   "article": "MR 130/1997 Art. 43/60",
+   "legal_source": "MR 130/1997 (unofficial translation)",
+   "engine_requires": [
+    "approach_control_faced",
+    "conflict_zone_type",
+    "entry_origin",
+    "movement",
+    "officer_directing_traffic",
+    "party_type",
+    "relative_position_of_other"
+   ],
+   "rule_specific": [
+    "entry_origin",
+    "relative_position_of_other"
+   ],
+   "engine_gates": [
+    "approach_control_faced",
+    "conflict_zone_type",
+    "movement",
+    "officer_directing_traffic",
+    "party_type"
+   ],
+   "catalogue_lists_but_engine_does_not_require": [],
+   "engine_requires_but_catalogue_does_not_list": [],
+   "catalogue_gaps": []
+  },
+  {
+   "scene": "Main road over side road",
+   "catalogue_rows": [
+    "C48"
+   ],
+   "rule_id": "decree-law-14-2024-art-6-main-road",
+   "article": "Art. 6; MR 130/1997 Art. 44(2) and Art. 43",
+   "legal_source": "Federal Decree-Law No. 14 of 2024",
+   "engine_requires": [
+    "approach_control_faced",
+    "conflict_zone_type",
+    "movement",
+    "officer_directing_traffic",
+    "party_type",
+    "relative_position_of_other",
+    "road_class_basis",
+    "road_class_on_approach"
+   ],
+   "rule_specific": [
+    "relative_position_of_other",
+    "road_class_basis",
+    "road_class_on_approach"
+   ],
+   "engine_gates": [
+    "approach_control_faced",
+    "conflict_zone_type",
+    "movement",
+    "officer_directing_traffic",
+    "party_type"
+   ],
+   "catalogue_lists_but_engine_does_not_require": [],
+   "engine_requires_but_catalogue_does_not_list": [
+    "relative_position_of_other",
+    "road_class_basis",
+    "road_class_on_approach"
+   ],
+   "catalogue_gaps": [
+    "road rank (earlier note: never take from the model)"
+   ]
+  },
+  {
+   "scene": "Roundabout: circulating traffic first",
+   "catalogue_rows": [
+    "C10",
+    "C11"
+   ],
+   "rule_id": "decree-law-14-2024-art-6-roundabout",
+   "article": "Art. 6",
+   "legal_source": "Federal Decree-Law No. 14 of 2024",
+   "engine_requires": [
+    "approach_control_faced",
+    "conflict_zone_type",
+    "movement",
+    "officer_directing_traffic",
+    "party_type",
+    "relative_position_of_other",
+    "roundabout_entry_state"
+   ],
+   "rule_specific": [
+    "relative_position_of_other",
+    "roundabout_entry_state"
+   ],
+   "engine_gates": [
+    "approach_control_faced",
+    "conflict_zone_type",
+    "movement",
+    "officer_directing_traffic",
+    "party_type"
+   ],
+   "catalogue_lists_but_engine_does_not_require": [],
+   "engine_requires_but_catalogue_does_not_list": [],
+   "catalogue_gaps": []
+  },
+  {
+   "scene": "Roundabout exit curve",
+   "catalogue_rows": [
+    "C15",
+    "C16",
+    "C17"
+   ],
+   "rule_id": "mr130-1997-art-44-roundabout-exit",
+   "article": "MR 130/1997 Art. 44(1); Decree-Law 14/2024 Art. 6",
+   "legal_source": "MR 130/1997 (unofficial translation)",
+   "engine_requires": [
+    "approach_control_faced",
+    "conflict_zone_type",
+    "impact_zone_on_party",
+    "lane_line_crossed_before_contact",
+    "movement",
+    "officer_directing_traffic",
+    "party_type",
+    "relative_position_of_other",
+    "roundabout_entry_state",
+    "roundabout_exit_position",
+    "signal_given"
+   ],
+   "rule_specific": [
+    "impact_zone_on_party",
+    "lane_line_crossed_before_contact",
+    "relative_position_of_other",
+    "roundabout_entry_state",
+    "roundabout_exit_position",
+    "signal_given"
+   ],
+   "engine_gates": [
+    "approach_control_faced",
+    "conflict_zone_type",
+    "movement",
+    "officer_directing_traffic",
+    "party_type"
+   ],
+   "catalogue_lists_but_engine_does_not_require": [],
+   "engine_requires_but_catalogue_does_not_list": [
+    "roundabout_exit_position"
+   ],
+   "catalogue_gaps": [
+    "lane index at entry and at contact (P8, not in schema)",
+    "distance of the conflict point from the give-way line, or whether it lies inside the roundabout markings (no field)"
+   ]
+  },
+  {
+   "scene": "Left turn across oncoming traffic",
+   "catalogue_rows": [
+    "C1",
+    "C2"
+   ],
+   "rule_id": "mr130-1997-art-59-5-oncoming-left-turn",
+   "article": "MR 130/1997 Art. 59(5), 59(2)",
+   "legal_source": "MR 130/1997 (unofficial translation)",
+   "engine_requires": [
+    "approach_control_faced",
+    "conflict_zone_type",
+    "impact_zone_on_party",
+    "motion_state_before_contact",
+    "movement",
+    "officer_directing_traffic",
+    "party_type",
+    "relative_position_of_other"
+   ],
+   "rule_specific": [
+    "impact_zone_on_party",
+    "motion_state_before_contact",
+    "relative_position_of_other"
+   ],
+   "engine_gates": [
+    "approach_control_faced",
+    "conflict_zone_type",
+    "movement",
+    "officer_directing_traffic",
+    "party_type"
+   ],
+   "catalogue_lists_but_engine_does_not_require": [],
+   "engine_requires_but_catalogue_does_not_list": [],
+   "catalogue_gaps": [
+    "which party entered the conflict area first (no field)"
+   ]
+  },
+  {
+   "scene": "Lane change into another path",
+   "catalogue_rows": [
+    "C50"
+   ],
+   "rule_id": "mr130-1997-art-58-59-lane-change",
+   "article": "MR 130/1997 Art. 58-59",
+   "legal_source": "MR 130/1997 (unofficial translation)",
+   "engine_requires": [
+    "approach_control_faced",
+    "conflict_zone_type",
+    "contact_t",
+    "lane_line_crossed_before_contact",
+    "lateral_move_into_other_party_path",
+    "lateral_move_start_t",
+    "movement",
+    "officer_directing_traffic",
+    "party_type",
+    "relative_position_of_other",
+    "signal_given"
+   ],
+   "rule_specific": [
+    "contact_t",
+    "lane_line_crossed_before_contact",
+    "lateral_move_into_other_party_path",
+    "lateral_move_start_t",
+    "relative_position_of_other",
+    "signal_given"
+   ],
+   "engine_gates": [
+    "approach_control_faced",
+    "conflict_zone_type",
+    "movement",
+    "officer_directing_traffic",
+    "party_type"
+   ],
+   "catalogue_lists_but_engine_does_not_require": [],
+   "engine_requires_but_catalogue_does_not_list": [
+    "contact_t",
+    "lateral_move_into_other_party_path",
+    "lateral_move_start_t",
+    "relative_position_of_other"
+   ],
+   "catalogue_gaps": []
+  },
+  {
+   "scene": "Rear end",
+   "catalogue_rows": [
+    "C57"
+   ],
+   "rule_id": "mr130-1997-art-50-following",
+   "article": "MR 130/1997 Art. 50",
+   "legal_source": "MR 130/1997 (unofficial translation)",
+   "engine_requires": [
+    "approach_control_faced",
+    "conflict_zone_type",
+    "impact_zone_on_party",
+    "lateral_move_into_other_party_path",
+    "leading_vehicle_action",
+    "motion_state_before_contact",
+    "movement",
+    "officer_directing_traffic",
+    "party_type",
+    "relative_position_of_other"
+   ],
+   "rule_specific": [
+    "impact_zone_on_party",
+    "lateral_move_into_other_party_path",
+    "leading_vehicle_action",
+    "motion_state_before_contact",
+    "relative_position_of_other"
+   ],
+   "engine_gates": [
+    "approach_control_faced",
+    "conflict_zone_type",
+    "movement",
+    "officer_directing_traffic",
+    "party_type"
+   ],
+   "catalogue_lists_but_engine_does_not_require": [],
+   "engine_requires_but_catalogue_does_not_list": [
+    "lateral_move_into_other_party_path",
+    "leading_vehicle_action"
+   ],
+   "catalogue_gaps": []
+  },
+  {
+   "scene": "Pedestrian on a crosswalk",
+   "catalogue_rows": [
+    "C62"
+   ],
+   "rule_id": "decree-law-14-2024-art-5-1-f-crosswalk",
+   "article": "Art. 5(1)(f)",
+   "legal_source": "Federal Decree-Law No. 14 of 2024",
+   "engine_requires": [
+    "approach_control_faced",
+    "conflict_zone_type",
+    "movement",
+    "officer_directing_traffic",
+    "party_type",
+    "pedestrian_crossing_place",
+    "pedestrian_signal_state",
+    "pedestrian_started_before_vehicle_arrived",
+    "posted_speed_limit_kmh",
+    "relative_position_of_other"
+   ],
+   "rule_specific": [
+    "pedestrian_crossing_place",
+    "pedestrian_signal_state",
+    "pedestrian_started_before_vehicle_arrived",
+    "posted_speed_limit_kmh",
+    "relative_position_of_other"
+   ],
+   "engine_gates": [
+    "approach_control_faced",
+    "conflict_zone_type",
+    "movement",
+    "officer_directing_traffic",
+    "party_type"
+   ],
+   "catalogue_lists_but_engine_does_not_require": [],
+   "engine_requires_but_catalogue_does_not_list": [
+    "relative_position_of_other"
+   ],
+   "catalogue_gaps": []
+  },
+  {
+   "scene": "Pedestrian outside a crossing, road above 80",
+   "catalogue_rows": [
+    "C63"
+   ],
+   "rule_id": "decree-law-14-2024-art-7-4-pedestrian-over-80",
+   "article": "Art. 7(4)",
+   "legal_source": "Federal Decree-Law No. 14 of 2024",
+   "engine_requires": [
+    "approach_control_faced",
+    "conflict_zone_type",
+    "movement",
+    "officer_directing_traffic",
+    "party_type",
+    "pedestrian_crossing_place",
+    "pedestrian_signal_state",
+    "pedestrian_started_before_vehicle_arrived",
+    "posted_speed_limit_kmh",
+    "relative_position_of_other"
+   ],
+   "rule_specific": [
+    "pedestrian_crossing_place",
+    "pedestrian_signal_state",
+    "pedestrian_started_before_vehicle_arrived",
+    "posted_speed_limit_kmh",
+    "relative_position_of_other"
+   ],
+   "engine_gates": [
+    "approach_control_faced",
+    "conflict_zone_type",
+    "movement",
+    "officer_directing_traffic",
+    "party_type"
+   ],
+   "catalogue_lists_but_engine_does_not_require": [],
+   "engine_requires_but_catalogue_does_not_list": [
+    "pedestrian_crossing_place",
+    "pedestrian_signal_state",
+    "pedestrian_started_before_vehicle_arrived",
+    "posted_speed_limit_kmh",
+    "relative_position_of_other"
+   ],
+   "catalogue_gaps": []
+  },
+  {
+   "scene": "Emergency vehicle with signals",
+   "catalogue_rows": [
+    "C64"
+   ],
+   "rule_id": "decree-law-14-2024-art-6-emergency",
+   "article": "Art. 6",
+   "legal_source": "Federal Decree-Law No. 14 of 2024",
+   "engine_requires": [
+    "emergency_lights",
+    "emergency_siren",
+    "movement",
+    "party_type",
+    "relative_position_of_other",
+    "visible_vehicle_markings"
+   ],
+   "rule_specific": [
+    "emergency_lights",
+    "emergency_siren",
+    "relative_position_of_other",
+    "visible_vehicle_markings"
+   ],
+   "engine_gates": [
+    "movement",
+    "party_type"
+   ],
+   "catalogue_lists_but_engine_does_not_require": [],
+   "engine_requires_but_catalogue_does_not_list": [
+    "relative_position_of_other",
+    "visible_vehicle_markings"
+   ],
+   "catalogue_gaps": []
+  }
+ ],
+ "not_covered": [
+  {
+   "row": "C3",
+   "situation": "Lane position for a left turn",
+   "status": "VERIFIED",
+   "engine": "no (contributing only even if added)",
+   "fields": [],
+   "missing_prerequisites": [
+    "lateral position in lane before the turn (no field)"
+   ]
+  },
+  {
+   "row": "C4",
+   "situation": "Signalling the turn",
+   "status": "VERIFIED",
+   "engine": "no. `none_visible` is deliberately not treated as \"not used\" (earlier note 5.4).",
+   "fields": [
+    "signal_given"
+   ],
+   "missing_prerequisites": []
+  },
+  {
+   "row": "C5",
+   "situation": "Traffic behind or beside a vehicle signalling a turn",
+   "status": "VERIFIED",
+   "engine": "no. Rear-end pair with a turning mover returns \"turning or entry duties in a rear-end pair are unresolved\".",
+   "fields": [
+    "movement",
+    "relative_position_of_other",
+    "signal_given"
+   ],
+   "missing_prerequisites": []
+  },
+  {
+   "row": "C6",
+   "situation": "Approach to any junction or roundabout",
+   "status": "VERIFIED",
+   "engine": "no (contributing at most)",
+   "fields": [],
+   "missing_prerequisites": [
+    "speed (not measurable from video"
+   ]
+  },
+  {
+   "row": "C7",
+   "situation": "Left turn at a Stop or Give Way approach, single-lane roads (RTA guidance)",
+   "status": "VERIFIED (RTA guidance)",
+   "engine": "partial. Only crossing pairs (`B_from_A_left/right`) reach `stop_give_way_rule`; an oncoming pair does not.",
+   "fields": [
+    "approach_control_faced",
+    "conflict_zone_type",
+    "movement",
+    "relative_position_of_other"
+   ],
+   "missing_prerequisites": []
+  },
+  {
+   "row": "C8",
+   "situation": "Left turn at a signal on a full green (not an arrow)",
+   "status": "VERIFIED",
+   "engine": "no. Two `signal` controls with a turning mover returns \"turn-specific duties at signals are not established\".",
+   "fields": [
+    "movement",
+    "relative_position_of_other",
+    "signal_state_when_crossing_stop_line"
+   ],
+   "missing_prerequisites": []
+  },
+  {
+   "row": "C9",
+   "situation": "Turning driver and pedestrians in the road being entered",
+   "status": "VERIFIED",
+   "engine": "partial. `pedestrian_rule` covers crosswalks (Art. 5(1)(f)), not the Art. 36 turning case at an unmarked side-road mouth.",
+   "fields": [
+    "movement",
+    "pedestrian_crossing_place",
+    "pedestrian_started_before_vehicle_arrived"
+   ],
+   "missing_prerequisites": []
+  },
+  {
+   "row": "C12",
+   "situation": "Flashing yellow light on a fixed pole at a roundabout",
+   "status": "VERIFIED",
+   "engine": "no. `flashing_yellow` is flagged as \"safe passage unresolved\".",
+   "fields": [
+    "signal_state_when_crossing_stop_line"
+   ],
+   "missing_prerequisites": []
+  },
+  {
+   "row": "C13",
+   "situation": "Signalised roundabout entry",
+   "status": "VERIFIED (law); SECONDARY (Dubai has signalised roundabouts, R6)",
+   "engine": "partial (red-light only, car/taxi only)",
+   "fields": [
+    "conflict_zone_type",
+    "signal_state_when_crossing_stop_line"
+   ],
+   "missing_prerequisites": []
+  },
+  {
+   "row": "C14",
+   "situation": "Overtaking inside a roundabout",
+   "status": "VERIFIED",
+   "engine": "partial. `lane_change_rule` catches the lateral intrusion under Art. 58-59; Art. 55(3) itself is not encoded.",
+   "fields": [
+    "conflict_zone_type",
+    "lane_line_crossed_before_contact",
+    "movement",
+    "relative_position_of_other"
+   ],
+   "missing_prerequisites": []
+  },
+  {
+   "row": "C18",
+   "situation": "Emergency vehicle at a roundabout",
+   "status": "SECONDARY",
+   "engine": "partial (police with lights and siren only)",
+   "fields": [
+    "emergency_lights",
+    "emergency_siren",
+    "roundabout_entry_state"
+   ],
+   "missing_prerequisites": []
+  },
+  {
+   "row": "C19",
+   "situation": "Trucks, trailers, semi-trailers: lane use",
+   "status": "VERIFIED",
+   "engine": "**no** (party_type gate)",
+   "fields": [
+    "lane_line_crossed_before_contact",
+    "party_type"
+   ],
+   "missing_prerequisites": [
+    "lane index from the right edge (P8 / P17, not in schema)"
+   ]
+  },
+  {
+   "row": "C20",
+   "situation": "Buses and trucks overtaking each other; leaving their lanes",
+   "status": "VERIFIED",
+   "engine": "no",
+   "fields": [
+    "movement",
+    "party_type"
+   ],
+   "missing_prerequisites": [
+    "inside/outside city, designated-lane signs (only as `TextReading` signboard text)"
+   ]
+  },
+  {
+   "row": "C21",
+   "situation": "Roads, lanes, times closed to trucks",
+   "status": "VERIFIED",
+   "engine": "no",
+   "fields": [],
+   "missing_prerequisites": [
+    "sign reading for lane bans"
+   ]
+  },
+  {
+   "row": "C22",
+   "situation": "Heavy vehicle red light, dangerous driving, causing an overturn",
+   "status": "VERIFIED (base table)",
+   "engine": "**no**. The red-light rule exists but the party_type gate blocks trucks; the violations map uses the light-vehicle row (`red_light_light`).",
+   "fields": [
+    "party_type",
+    "signal_state_when_crossing_stop_line",
+    "vehicle_overturned"
+   ],
+   "missing_prerequisites": []
+  },
+  {
+   "row": "C23",
+   "situation": "Truck or bus turning; blind spots (RTA guidance)",
+   "status": "VERIFIED (RTA guidance, addressed to car drivers)",
+   "engine": "no. Guidance is not a statute; at most supports a Contributing Factor. The turning truck still owes Art. 59(1)-(2) and (5).",
+   "fields": [
+    "movement",
+    "party_type",
+    "relative_position_of_other",
+    "signal_given"
+   ],
+   "missing_prerequisites": []
+  },
+  {
+   "row": "C24",
+   "situation": "Passing on the right of a truck or bus",
+   "status": "VERIFIED",
+   "engine": "no (no overtaking rule; party_type gate)",
+   "fields": [
+    "impact_zone_on_party",
+    "movement",
+    "relative_position_of_other"
+   ],
+   "missing_prerequisites": []
+  },
+  {
+   "row": "C25",
+   "situation": "Bus pulling in or out at a stop",
+   "status": "VERIFIED (article); item UNVERIFIED",
+   "engine": "no",
+   "fields": [
+    "movement",
+    "party_type",
+    "relative_position_of_other"
+   ],
+   "missing_prerequisites": [
+    "bus-stop presence"
+   ]
+  },
+  {
+   "row": "C26",
+   "situation": "School bus stop arm out",
+   "status": "VERIFIED",
+   "engine": "no",
+   "fields": [],
+   "missing_prerequisites": [
+    "stop-arm state, carriageway type"
+   ]
+  },
+  {
+   "row": "C27",
+   "situation": "Bus and taxi lanes",
+   "status": "VERIFIED",
+   "engine": "no",
+   "fields": [],
+   "missing_prerequisites": [
+    "`lane_type` (P17, not in schema)"
+   ]
+  },
+  {
+   "row": "C28",
+   "situation": "Motorcycles: lane use, filtering, weaving",
+   "status": "VERIFIED (text); reach to motorcycles UNVERIFIED; filtering rule Absent",
+   "engine": "**no** (party_type gate). Lane-change logic would otherwise apply.",
+   "fields": [
+    "lane_line_crossed_before_contact",
+    "movement",
+    "party_type",
+    "relative_position_of_other"
+   ],
+   "missing_prerequisites": []
+  },
+  {
+   "row": "C29",
+   "situation": "Delivery motorcycles in Dubai: banned lanes (from 1 Nov 2025)",
+   "status": "VERIFIED (official announcement); instrument UNVERIFIED",
+   "engine": "no. A lane-ban breach is a violation; it decides fault only if it caused the conflict.",
+   "fields": [
+    "party_type"
+   ],
+   "missing_prerequisites": [
+    "delivery livery / box, lane index, lane count"
+   ]
+  },
+  {
+   "row": "C30",
+   "situation": "Car drivers around motorcycles (RTA guidance)",
+   "status": "VERIFIED (guidance). The 1 m figure is guidance only, not a statute threshold.",
+   "engine": "no",
+   "fields": [
+    "movement",
+    "party_type",
+    "relative_position_of_other"
+   ],
+   "missing_prerequisites": []
+  },
+  {
+   "row": "C31",
+   "situation": "Opening a door into a rider's path",
+   "status": "VERIFIED (article); item UNVERIFIED",
+   "engine": "no",
+   "fields": [],
+   "missing_prerequisites": [
+    "door-opening event (no field)"
+   ]
+  },
+  {
+   "row": "C32",
+   "situation": "Helmet",
+   "status": "VERIFIED (base table)",
+   "engine": "no (not a fault rule; a standalone violation at most)",
+   "fields": [],
+   "missing_prerequisites": [
+    "helmet observation (no `DriverObservation` kind)"
+   ]
+  },
+  {
+   "row": "C33",
+   "situation": "Insecure load (trucks, pickups)",
+   "status": "VERIFIED (article); amounts UNVERIFIED here",
+   "engine": "no",
+   "fields": [],
+   "missing_prerequisites": [
+    "load-fall observation"
+   ]
+  },
+  {
+   "row": "C34",
+   "situation": "Sharjah lane system for heavy vehicles, buses, motorcycles (Nov 2025)",
+   "status": "SECONDARY",
+   "engine": "no",
+   "fields": [],
+   "missing_prerequisites": []
+  },
+  {
+   "row": "C35",
+   "situation": "Driver who has priority or a green light",
+   "status": "VERIFIED",
+   "engine": "**no** (not encoded)",
+   "fields": [],
+   "missing_prerequisites": [
+    "whether the priority holder could see the conflict in time and could have stopped (no field"
+   ]
+  },
+  {
+   "row": "C36",
+   "situation": "Signs and lights never remove the duty of care",
+   "status": "VERIFIED",
+   "engine": "no",
+   "fields": [],
+   "missing_prerequisites": []
+  },
+  {
+   "row": "C37",
+   "situation": "General duties of all road users",
+   "status": "VERIFIED",
+   "engine": "no (too general to decide fault, earlier note D11)",
+   "fields": [],
+   "missing_prerequisites": []
+  },
+  {
+   "row": "C38",
+   "situation": "Police forms",
+   "status": "VERIFIED (guidance)",
+   "engine": "Engine follows ADR 0004 amendment: white only in that meaning; Cannot Determine is grey.",
+   "fields": [],
+   "missing_prerequisites": []
+  },
+  {
+   "row": "C39",
+   "situation": "How shared fault is recorded in practice",
+   "status": "SECONDARY (and ADR 0004 bars percentage scales in our report regardless)",
+   "engine": "n/a",
+   "fields": [],
+   "missing_prerequisites": []
+  },
+  {
+   "row": "C40",
+   "situation": "Civil compensation when the victim contributed",
+   "status": "SECONDARY (official site, but read only as a search excerpt; the law text page returned Cloudflare 403)",
+   "engine": "n/a. Civil damages are outside the report's scope; this only shows that shared fault is decided by courts and experts.",
+   "fields": [],
+   "missing_prerequisites": []
+  },
+  {
+   "row": "C41",
+   "situation": "Court outcome with both parties responsible",
+   "status": "SECONDARY",
+   "engine": "n/a",
+   "fields": [],
+   "missing_prerequisites": []
+  },
+  {
+   "row": "C42",
+   "situation": "Project handling when both parties breach",
+   "status": "project rule",
+   "engine": "covered (as Cannot Determine)",
+   "fields": [],
+   "missing_prerequisites": []
+  },
+  {
+   "row": "C44",
+   "situation": "Amber",
+   "status": "VERIFIED",
+   "engine": "no (\"safe passage unresolved\")",
+   "fields": [
+    "signal_state_when_crossing_stop_line"
+   ],
+   "missing_prerequisites": []
+  },
+  {
+   "row": "C45",
+   "situation": "Police officer directing traffic",
+   "status": "VERIFIED",
+   "engine": "no (\"officer instructions are not covered\")",
+   "fields": [
+    "officer_directing_traffic"
+   ],
+   "missing_prerequisites": []
+  },
+  {
+   "row": "C51",
+   "situation": "Crossing a solid centre line",
+   "status": "VERIFIED",
+   "engine": "no (no rule reads the line type for fault)",
+   "fields": [
+    "lane_line_crossed_before_contact"
+   ],
+   "missing_prerequisites": []
+  },
+  {
+   "row": "C52",
+   "situation": "Keeping right; slow vehicles right",
+   "status": "VERIFIED",
+   "engine": "no",
+   "fields": [],
+   "missing_prerequisites": [
+    "lane index"
+   ]
+  },
+  {
+   "row": "C53",
+   "situation": "Overtaking",
+   "status": "VERIFIED",
+   "engine": "no (no overtaking rule)",
+   "fields": [
+    "conflict_zone_type",
+    "lane_line_crossed_before_contact",
+    "movement",
+    "relative_position_of_other"
+   ],
+   "missing_prerequisites": []
+  },
+  {
+   "row": "C54",
+   "situation": "Being overtaken",
+   "status": "VERIFIED",
+   "engine": "no",
+   "fields": [],
+   "missing_prerequisites": []
+  },
+  {
+   "row": "C55",
+   "situation": "Passing a parked vehicle or obstacle",
+   "status": "VERIFIED",
+   "engine": "no",
+   "fields": [
+    "motion_state_before_contact",
+    "relative_position_of_other"
+   ],
+   "missing_prerequisites": []
+  },
+  {
+   "row": "C56",
+   "situation": "Meeting oncoming traffic on narrow roads",
+   "status": "VERIFIED",
+   "engine": "no",
+   "fields": [
+    "relative_position_of_other"
+   ],
+   "missing_prerequisites": []
+  },
+  {
+   "row": "C58",
+   "situation": "Leader slowing or stopping",
+   "status": "VERIFIED",
+   "engine": "partial (only as the rear-end exception)",
+   "fields": [
+    "motion_state_before_contact",
+    "signal_given"
+   ],
+   "missing_prerequisites": []
+  },
+  {
+   "row": "C59",
+   "situation": "Reversing",
+   "status": "VERIFIED",
+   "engine": "no (value exists, no rule)",
+   "fields": [
+    "impact_zone_on_party",
+    "motion_state_before_contact"
+   ],
+   "missing_prerequisites": []
+  },
+  {
+   "row": "C60",
+   "situation": "U-turn",
+   "status": "VERIFIED (law + guidance)",
+   "engine": "no",
+   "fields": [
+    "approach_control_faced",
+    "conflict_zone_type",
+    "movement",
+    "relative_position_of_other"
+   ],
+   "missing_prerequisites": []
+  },
+  {
+   "row": "C61",
+   "situation": "Speed for conditions",
+   "status": "VERIFIED",
+   "engine": "no (contributing only; earlier note 5.4)",
+   "fields": [
+    "posted_speed_limit_kmh",
+    "visibility_conditions"
+   ],
+   "missing_prerequisites": [
+    "measured speed"
+   ]
+  },
+  {
+   "row": "C65",
+   "situation": "Emergency vehicle crossing a red light (Dubai Police guidance)",
+   "status": "SECONDARY",
+   "engine": "no",
+   "fields": [
+    "emergency_lights",
+    "emergency_siren",
+    "signal_state_when_crossing_stop_line"
+   ],
+   "missing_prerequisites": []
+  },
+  {
+   "row": "C66",
+   "situation": "Official processions and military convoys",
+   "status": "VERIFIED",
+   "engine": "no",
+   "fields": [],
+   "missing_prerequisites": [
+    "procession / convoy recognition"
+   ]
+  },
+  {
+   "row": "C67",
+   "situation": "Stopping in the road; hard shoulder",
+   "status": "VERIFIED",
+   "engine": "partial (rear-end exception only)",
+   "fields": [
+    "motion_state_before_contact"
+   ],
+   "missing_prerequisites": []
+  },
+  {
+   "row": "C68",
+   "situation": "Lights at night or poor visibility",
+   "status": "VERIFIED",
+   "engine": "no",
+   "fields": [
+    "visibility_conditions"
+   ],
+   "missing_prerequisites": [
+    "lights-on observation"
+   ]
+  },
+  {
+   "row": "C69",
+   "situation": "Yellow box",
+   "status": "VERIFIED",
+   "engine": "no",
+   "fields": [],
+   "missing_prerequisites": [
+    "`stopped_in_yellow_box` (P18, not in schema)"
+   ]
+  },
+  {
+   "row": "C70",
+   "situation": "Hand-held phone",
+   "status": "VERIFIED",
+   "engine": "partial (standalone Contributing Factor)",
+   "fields": [],
+   "missing_prerequisites": []
+  },
+  {
+   "row": "C71",
+   "situation": "Seatbelt",
+   "status": "VERIFIED",
+   "engine": "partial (standalone Contributing Factor)",
+   "fields": [],
+   "missing_prerequisites": []
+  },
+  {
+   "row": "C72",
+   "situation": "Fatigue",
+   "status": "VERIFIED",
+   "engine": "partial. `drowsiness.py` cites \"Project observation rule; not a legal duty or offence\"; Art. 30 could be cited instead (owner call, Q6).",
+   "fields": [],
+   "missing_prerequisites": []
+  },
+  {
+   "row": "C73",
+   "situation": "Duties after a collision",
+   "status": "VERIFIED",
+   "engine": "partial (referrals module, not fault)",
+   "fields": [
+    "vehicle_left_scene",
+    "vehicle_stopped_at_scene"
+   ],
+   "missing_prerequisites": []
+  },
+  {
+   "row": "C74",
+   "situation": "Cyclists",
+   "status": "VERIFIED",
+   "engine": "no (party_type gate)",
+   "fields": [
+    "party_type"
+   ],
+   "missing_prerequisites": []
+  },
+  {
+   "row": "C75",
+   "situation": "Dubai Tram",
+   "status": "VERIFIED (guidance); the regulation itself UNVERIFIED",
+   "engine": "no",
+   "fields": [],
+   "missing_prerequisites": [
+    "tram as party type"
+   ]
+  }
+ ]
+}

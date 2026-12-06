@@ -12,10 +12,28 @@
 <link rel="stylesheet" href="{{ embedded_css.fonts if embedded_css else '/static/css/fonts.css' }}">
 <link rel="stylesheet" href="{{ embedded_css.tokens if embedded_css else '/static/css/tokens.css' }}">
 <link rel="stylesheet" href="{{ embedded_css.app if embedded_css else '/static/css/app.css' }}">
+{% if not print_view %}<link rel="stylesheet" href="/static/css/product.css">{% endif %}
 {% block head %}{% endblock %}
 </head>
-<body>
+<body{% if not print_view %} class="product-shell"{% endif %}>
 {% if not print_view %}<a class="skip-link" href="#main">Skip to main content</a>{% endif %}
+{% if not print_view %}
+<aside class="workspace-sidebar" aria-label="Workspace navigation">
+  <a class="workspace-brand" href="/cases"><span class="brand-mark" aria-hidden="true">i<span>↗</span></span><span>IncidentDesk<small>RECONSTRUCTION & REVIEW</small></span></a>
+  <div class="workspace-switch"><span class="workspace-avatar">MV</span><span>MiniVision workspace<small>Research & development</small></span><span aria-hidden="true">⌄</span></div>
+  <p class="nav-caption">WORKSPACE</p>
+  <nav class="workspace-nav">
+    <a href="/cases"{% if active_nav == 'cases' %} aria-current="page"{% endif %}><span aria-hidden="true">▦</span>All cases</a>
+    <a href="/cases/new"{% if active_nav == 'new' %} aria-current="page"{% endif %}><span aria-hidden="true">＋</span>New case</a>
+    <a href="/incidents"><span aria-hidden="true">▤</span>Video analyses</a>
+    <a href="/samples"><span aria-hidden="true">▷</span>Sample reports</a>
+  </nav>
+  <div class="sidebar-note"><span class="status-dot"></span><strong>Evidence comes first.</strong><p>Every observation stays connected to its source. Every decision stays yours.</p></div>
+  <div class="sidebar-footer"><a href="/feedback">Feedback & support <span aria-hidden="true">↗</span></a><div class="reviewer-profile"><span class="workspace-avatar">RV</span><span>Reviewer<small>Local development workspace</small></span></div></div>
+</aside>
+<div class="workspace-body">
+<header class="workspace-topbar"><div><span class="topbar-project">Workspace</span><span class="breadcrumb-divider">/</span><span>Incident review</span></div><div class="topbar-actions"><span class="environment-badge"><span class="status-dot"></span>Research prototype</span><span class="topbar-avatar" aria-label="Reviewer">RV</span></div></header>
+{% else %}
 <header class="site-header">
   <div class="prototype-banner"><p class="container">Prototype, advisory only, the officer decides.</p></div>
   <div class="container site-header__inner">
@@ -32,6 +50,7 @@
   </div>
   <div class="ai-notice"><p class="container">Videos are processed by an external AI service under a zero-retention setup.</p></div>
 </header>
+{% endif %}
 <main id="main" tabindex="-1">
   <div class="container">
 {% block content %}{% endblock %}
@@ -39,8 +58,10 @@
 </main>
 <footer class="site-footer">
   <div class="container">
-    <p>BITS Pilani Dubai prototype. University prototype, not an official system.</p>
+    <p>Incident Video Report — prototype · BITS Pilani Dubai prototype. University prototype, not an official system.</p>
+    {% if not print_view %}<details class="processing-policy"><summary>Processing & review policy</summary><p>Prototype, advisory only, the officer decides. Recorded samples make no external AI call. When live video analysis is enabled: Videos are processed by an external AI service under a zero-retention setup.</p></details>{% endif %}
   </div>
 </footer>
+{% if not print_view %}</div>{% endif %}
 </body>
 </html>

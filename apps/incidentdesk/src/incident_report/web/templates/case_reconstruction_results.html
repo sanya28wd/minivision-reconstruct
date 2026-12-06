@@ -1,0 +1,18 @@
+{#- The reconstruction model's own results for this case, in one place. All values are proposals. -#}
+<section class="product-panel recon-results" aria-labelledby="recon-results-title">
+  <div class="panel-heading"><div><p class="eyebrow">RECONSTRUCTION MODEL · RESULTS</p><h2 id="recon-results-title">What the reconstruction model found</h2><p>Detection, tracking and road-plane positions from this recording. For the combined picture with the Gemini video analysis, open the <a href="/cases/{{ case.case_id }}?tab=report">combined report</a>.</p></div>{% if recon_results.available %}<span class="status-tag">{{ case.result.reconstruction_run }}</span>{% endif %}</div>
+  {% if recon_results.available %}
+  <dl class="recon-results__figures">
+    <div><dt>Tracked road users</dt><dd>{{ recon_results.track_count }}</dd><small>tracker identities, not verified vehicles</small></div>
+    <div><dt>Contact candidates</dt><dd>{{ recon_results.contacts | length }}</dd><small>proposals for review</small></div>
+    <div><dt>Proximity alerts</dt><dd>{{ recon_results.proximity_alert_count }}</dd><small>not findings</small></div>
+    <div><dt>Positions</dt><dd class="recon-results__text">{{ recon_results.geometry }}</dd><small>{{ recon_results.quality }}</small></div>
+  </dl>
+  {% if recon_results.contacts %}<ol class="recon-results__contacts">{% for line in recon_results.contacts %}<li><strong>{% if line.citation %}{{ line.citation.clock }}{% if line.citation.frame is not none %} · frame {{ line.citation.frame }}{% endif %}{% endif %}</strong> {{ line.text }}{% if line.citation and line.citation.url %} <a href="{{ line.citation.url }}">Inspect source frame →</a>{% endif %}</li>{% endfor %}</ol>{% endif %}
+  {% if recon_results.crash_window %}<p>{{ recon_results.crash_window }}</p>{% endif %}
+  {% if recon_results.crash_alert %}<p>{{ recon_results.crash_alert }}</p>{% endif %}
+  <ul class="small-note recon-results__limits">{% for item in recon_results.limitations %}<li>{{ item }}</li>{% endfor %}</ul>
+  {% else %}
+  <p class="muted">No reconstruction has been built yet. Review the tracks, save a calibration, then build the reconstruction below.</p>
+  {% endif %}
+</section>

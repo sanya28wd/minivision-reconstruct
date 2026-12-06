@@ -13,7 +13,7 @@
       body: JSON.stringify({link_id: match[1], secret: match[2]})
     });
     if (!response.ok) throw new Error("refused");
-    window.location.replace("/");
+    window.location.replace("/cases");
   } catch {
     status.textContent = "This share link could not be opened. Ask the owner for a current link, or try again later.";
   }

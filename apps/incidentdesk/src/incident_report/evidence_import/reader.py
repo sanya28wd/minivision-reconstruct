@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ctypes
 import hashlib
 import io
 import json
@@ -9,11 +10,14 @@ import math
 import os
 import re
 import stat
+import sys
 import uuid
 from pathlib import Path, PurePosixPath
 from typing import Any
 
 from pydantic import ValidationError
+
+from incident_report.case_quality import CaseQuality
 
 from .issues import Issues
 from .models import (
@@ -86,14 +90,43 @@ def parse_record(content: bytes) -> dict[str, Any]:
     return value
 
 
+def parse_quality_document(content: bytes) -> tuple[dict[str, Any], int]:
+    """Validate the bounded quality document as a header plus individually bounded observation/track records."""
+    value = json.loads(content, object_pairs_hook=_pairs, parse_constant=_constant)
+    quality = CaseQuality.model_validate(value)
+    document = quality.model_dump(mode="json")
+    header = {key: item for key, item in document.items() if key not in {"observation_flags", "tracks"}}
+    parse_record(json.dumps(header, allow_nan=False).encode())
+    records = (*document["observation_flags"], *document["tracks"])
+    if len(records) + 1 > MAX_RECORDS:
+        raise InvalidBundle("oversized quality record count (project assumption)")
+    for record in records:
+        parse_record(json.dumps(record, allow_nan=False).encode())
+    return document, len(records) + 1
+
+
+def parse_sequence_document(content: bytes) -> tuple[dict[str, Any], int]:
+    """Bound a movement sequence by its header and individual entries, retaining the file-size limit."""
+    document = json.loads(content, object_pairs_hook=_pairs, parse_constant=_constant)
+    if not isinstance(document, dict) or set(document) != {"schema_version", "case_id", "entries"}:
+        raise InvalidBundle("Movement sequence requires schema_version, case_id and entries only.")
+    entries = document["entries"]
+    if not isinstance(entries, list) or len(entries) + 1 > MAX_RECORDS:
+        raise InvalidBundle("Movement sequence entries must be a bounded array.")
+    parse_record(
+        json.dumps({key: value for key, value in document.items() if key != "entries"}, allow_nan=False).encode()
+    )
+    for entry in entries:
+        parse_record(json.dumps(entry, allow_nan=False).encode())
+    return document, len(entries) + 1
+
+
 def read_files(directory: Path, files: dict[str, bytes]) -> None:
     # Refuse UNC/device roots before even stat(): an OS filesystem probe may send SMB traffic.
     if str(directory).replace("\\", "/").startswith("//"):
         raise InvalidBundle("network/device input is forbidden")
     directory = directory.absolute()
-    if os.name == "nt":
-        import ctypes
-
+    if sys.platform == "win32":
         if ctypes.windll.kernel32.GetDriveTypeW(directory.anchor) != 3:
             raise InvalidBundle("input must be on a fixed local drive")
     for parent in (directory, *directory.parents):
@@ -158,8 +191,28 @@ def inspect_bundle(directory: Path) -> ImportDecision:
             raise InvalidBundle("unlisted artifact")
         parsed: dict[str, list[dict[str, Any]]] = {}
         count = 0
+        quality_paths = {
+            str(PurePosixPath(source.reconstruction_manifest).parent / "quality.json") for source in envelope.sources
+        }
+        sequence_paths = {
+            str(PurePosixPath(source.movement_manifest).parent / "sequence.json") for source in envelope.sources
+        }
         for name, content in raw.items():
             if name.endswith((".json", ".jsonl")) and name != "bundle.json":
+                if name in quality_paths:
+                    quality_document, quality_count = parse_quality_document(content)
+                    count += quality_count
+                    if count > MAX_RECORDS:
+                        raise InvalidBundle("oversized record count (project assumption)")
+                    parsed[name] = [quality_document]
+                    continue
+                if name in sequence_paths:
+                    sequence_document, sequence_count = parse_sequence_document(content)
+                    count += sequence_count
+                    if count > MAX_RECORDS:
+                        raise InvalidBundle("oversized record count (project assumption)")
+                    parsed[name] = [sequence_document]
+                    continue
                 lines = io.BytesIO(content) if name.endswith(".jsonl") else [content]
                 records = []
                 for line in lines:

@@ -45,7 +45,12 @@ def oncoming_scene(*, signals: bool = False) -> Situation:
     scene = changed_party(scene, 0, movement=observed("left_turn", "movement"))
     for i, other in ((0, B), (1, A)):
         scene = changed_party(
-            scene, i, relative_position_of_other={other: observed("B_ahead_oncoming", "relative_position_of_other")}
+            scene,
+            i,
+            relative_position_of_other={other: observed("B_ahead_oncoming", "relative_position_of_other")},
+            # Facts the catalogue lists for C1/C2; required since the owner decision of 2026-12-06.
+            impact_zone_on_party=observed("front_right" if i == 0 else "front", "impact_zone_on_party"),
+            motion_state_before_contact=observed("moving", "motion_state_before_contact"),
         )
     return scene
 
@@ -156,11 +161,18 @@ def exit_scene(position: str = "on_exit_curve_before_straight_lane", *, signed: 
         0,
         movement=observed("exiting_roundabout", "movement"),
         roundabout_exit_position=observed(position, "roundabout_exit_position"),
+        # Facts the catalogue lists for C15-C17; required since the owner decision of 2026-12-06.
+        roundabout_entry_state=observed("exiting", "roundabout_entry_state"),
+        lane_line_crossed_before_contact=observed("none", "lane_line_crossed_before_contact"),
+        signal_given=observed("right_indicator", "signal_given"),
     )
     return changed_party(
         scene,
         1,
         movement=observed("entering_roundabout", "movement"),
+        roundabout_entry_state=observed("entering_from_approach", "roundabout_entry_state"),
+        lane_line_crossed_before_contact=observed("none", "lane_line_crossed_before_contact"),
+        signal_given=observed("none_visible", "signal_given"),
         approach_control_faced=observed(
             "give_way_sign_or_line" if signed else "none_confirmed", "approach_control_faced"
         ),
@@ -426,6 +438,14 @@ def parsed_rule_facts(scenario: str, version: str = "overview-11", *, obscured: 
         field(code, "approach_control_faced", "signal" if zone == "signalised_junction" else "none_confirmed")
         if zone == "signalised_junction":
             field(code, "signal_state_when_crossing_stop_line", "red" if i == 0 else "green")
+        # Facts the catalogue lists for C1/C2 and C15-C17 (required since the owner decision of 2026-12-06).
+        if scenario in {"left", "handover", "exit"}:
+            field(code, "impact_zone_on_party", "front_right" if i == 0 else "front")
+        if scenario in {"left", "handover"}:
+            field(code, "motion_state_before_contact", "moving")
+        if scenario == "exit":
+            field(code, "lane_line_crossed_before_contact", "none")
+            field(code, "signal_given", "left_indicator" if i == 0 else "none_visible")
     visibility = "possible_obscured" if obscured else "visible"
     if version == "overview-11":
         return parse11(

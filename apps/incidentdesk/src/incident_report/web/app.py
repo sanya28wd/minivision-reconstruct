@@ -42,6 +42,7 @@ from incident_report.agreement import AgreementSettings
 from incident_report.ai import AIConnection, AIConnectionError, ReplayAIConnection
 from incident_report.ai.gemini import GeminiAIConnection
 from incident_report.ai.google_video import GoogleVideoTransport, PreparedVideo
+from incident_report.case_brief import build_sample_brief
 from incident_report.config import AccessSettings, ProcessingSettings, Settings
 from incident_report.decisions import DecisionRefused
 from incident_report.domain import InvalidIncident, Origin, Role, Run, RunStatus, View
@@ -77,6 +78,7 @@ from incident_report.web.access import (
     install_access,
 )
 from incident_report.web.body_limit import BodyTooLargeError, read_limited_body
+from incident_report.web.case_workspace import install_case_workspace
 from incident_report.web.decisions import decision_context, install_decisions
 from incident_report.web.native_tools import install_native_tools
 from incident_report.web.printing import render_print
@@ -570,6 +572,33 @@ def create_app(
         samples = list(built_samples().values())
         return templates.TemplateResponse(request, "samples.html", {"samples": samples, "banner_text": BANNER})
 
+    @app.get("/samples/{sample_id}/brief", response_class=HTMLResponse)
+    def sample_brief(request: Request, sample_id: str) -> Response:
+        sample = built_samples().get(sample_id)
+        if sample is None:
+            return error_page(request, 404, "No sample with that id.")
+        return templates.TemplateResponse(
+            request,
+            "officer_sample.html",
+            {
+                "sample": sample,
+                "brief": build_sample_brief(sample.report),
+                "active_nav": "cases",
+            },
+        )
+
+    @app.get("/samples/{sample_id}/analysis.json")
+    def sample_analysis(request: Request, sample_id: str) -> Response:
+        sample = built_samples().get(sample_id)
+        if sample is None:
+            return error_page(request, 404, "No sample with that id.")
+        return JSONResponse(
+            sample.report.model_dump(mode="json"),
+            headers={
+                "Content-Disposition": f'attachment; filename="{sample_id}-analysis.json"',
+            },
+        )
+
     @app.get("/samples/{sample_id}", response_class=HTMLResponse)
     def show_sample(request: Request, sample_id: str) -> Response:
         sample = built_samples().get(sample_id)
@@ -723,6 +752,7 @@ def create_app(
     install_decisions(app, log, error_page)
     install_reconstruction(app, log, error_page, reconstruction_settings)
     install_native_tools(app, log, error_page, reconstruction_settings)
+    install_case_workspace(app, log, evidence, ai_connection, prompt_version)
 
     @app.post("/reports/{run_id}/retry")
     async def retry_report(request: Request, run_id: uuid.UUID, background_tasks: BackgroundTasks) -> Response:

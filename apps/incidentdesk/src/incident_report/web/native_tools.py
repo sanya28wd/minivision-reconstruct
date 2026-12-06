@@ -182,7 +182,17 @@ def install_native_tools(
         try:
             if resource:
                 if not (
-                    resource in {"bundle", "video", "assets/workspace.js", "assets/workspace.css", "assets/renderer.js"}
+                    resource
+                    in {
+                        "bundle",
+                        "video",
+                        "assets/workspace.js",
+                        "assets/workspace.css",
+                        "assets/renderer.js",
+                        "ground.png",
+                        "ground.json",
+                        "incident.json",
+                    }
                     or re.fullmatch(r"frame/[0-9]+", resource)
                     or re.fullmatch(r"snapshot/frame-[0-9]+-[a-f0-9]+\.png", resource)
                 ):

@@ -14,6 +14,16 @@ from incident_report.rules.mr130_1997 import RULE_ONCOMING_LEFT_TURN, RULE_ROUND
 from incident_report.rules.situation import Situation
 
 
+# Owner decision (2026-12-06): C1/C2 and C15-C17 decide only when every fact the catalogue lists for them is known.
+# A missing one gives Cannot Determine and is named. "Which party entered the conflict area first" has no field yet.
+LEFT_TURN_LISTED = ("impact_zone_on_party", "motion_state_before_contact")
+ROUNDABOUT_EXIT_LISTED = ("impact_zone_on_party", "lane_line_crossed_before_contact", "roundabout_entry_state", "signal_given")
+
+
+def listed_fields(situation: Situation, names: tuple[str, ...]) -> list[tuple[str, object]]:
+    return [(f"{name} of {p.description}", getattr(p, name)) for p in situation.parties for name in names]
+
+
 def oncoming_left_turn_pattern(situation: Situation) -> bool:
     return sorted(p.movement.value for p in situation.parties) == ["left_turn", "straight"] and all(
         f.value == "B_ahead_oncoming" for _, f in pair_fields(situation)
@@ -36,6 +46,11 @@ def oncoming_left_turn_rule(situation: Situation) -> Assessment:
     cited = evidence(situation, *required)
     if not oncoming_left_turn_pattern(situation) or not (at_signal or uncontrolled):
         return Assessment((), (), cited, "Oncoming left-turn pattern or junction controls not covered.")
+    listed = listed_fields(situation, LEFT_TURN_LISTED)
+    cited = evidence(situation, *required, *(f for _, f in listed))
+    missing = missing_fields(listed)
+    if missing:
+        return Assessment((), missing, cited, "")
     i = next(i for i, p in enumerate(situation.parties) if p.movement.value == "left_turn")
     return Assessment(
         (
@@ -64,7 +79,7 @@ def roundabout_exit_rule(situation: Situation) -> Assessment:
     i = next(i for i, p in enumerate(situation.parties) if p.movement.value == "entering_roundabout")
     entrant, exiter = situation.parties[i], situation.parties[1 - i]
     position = exiter.roundabout_exit_position
-    fields = [("roundabout_exit_position", position), *pair_fields(situation)]
+    fields = [("roundabout_exit_position", position), *pair_fields(situation), *listed_fields(situation, ROUNDABOUT_EXIT_LISTED)]
     cited = evidence(situation, *(f for _, f in fields))
     missing = missing_fields(fields)
     if missing:
